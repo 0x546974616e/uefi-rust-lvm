@@ -32,4 +32,15 @@ pub use {
   types::*,
 };
 
-pub static mut SYSTEM_TABLE: *const EFI_SYSTEM_TABLE = core::ptr::null();
+// TODO: core::ptr::NonNull::dangling();
+pub static mut SYSTEM_TABLE: *const EFI_SYSTEM_TABLE = NULL();
+pub static mut RUNTIME_SERVICES: *const EFI_RUNTIME_SERVICES = NULL();
+pub static mut BOOT_SERVICES: *const EFI_BOOT_SERVICES = NULL();
+
+pub unsafe fn init_table_and_services(system_table: *const EFI_SYSTEM_TABLE) {
+  unsafe {
+    SYSTEM_TABLE = system_table;
+    RUNTIME_SERVICES = (*system_table).RuntimeServices();
+    BOOT_SERVICES = (*system_table).BootServices();
+  };
+}

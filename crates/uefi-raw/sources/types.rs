@@ -8,6 +8,18 @@ uefi_type! {
 
 uefi_type! {
   #[version(2.11, "2.3.1")]
+  /// 4-byte unsigned value.
+  pub type UINT32 = u32;
+}
+
+uefi_type! {
+  #[version(2.11, "2.3.1")]
+  /// 8-byte unsigned value.
+  pub type UINT64 = u64;
+}
+
+uefi_type! {
+  #[version(2.11, "2.3.1")]
   /// Unsigned value of native width.
   ///
   /// 4 bytes on supported 32-bit processor instructions, 8 bytes on supported
@@ -51,6 +63,12 @@ uefi_type! {
   #[version(2.11, "2.3.1")]
   /// Handle to an event structure.
   pub type EFI_EVENT = *const VOID;
+}
+
+uefi_type! {
+  #[version(2.11, "2.3.1")]
+  /// Logical block address.
+  pub type EFI_LBA = UINT64;
 }
 
 /// 😈
