@@ -69,7 +69,7 @@ macro_rules! uefi_type {
 /// # Example
 ///
 /// ```rust
-/// # use uefi_raw::uefi_enum;
+/// # use uefi_bindings::uefi_enum;
 /// uefi_enum! {
 ///   #[version(2026.10)]
 ///   /// Nonante (90)
@@ -134,7 +134,7 @@ macro_rules! uefi_enum {
 /// # Example
 ///
 /// ```rust,no_run
-/// # use uefi_raw::{BOOLEAN, EFI_STATUS, uefi_function};
+/// # use uefi_bindings::{BOOLEAN, EFI_STATUS, uefi_function};
 /// uefi_function! {
 ///   #[version(2026.10)]
 ///   /// An example of EFI function.
@@ -215,7 +215,7 @@ macro_rules! uefi_function {
 /// # Example
 ///
 /// ```rust,no_run
-/// # use uefi_raw::{UINTN, uefi_struct};
+/// # use uefi_bindings::{UINTN, uefi_struct};
 /// uefi_struct! {
 ///   #[version(2026.10)]
 ///   /// Structure example.

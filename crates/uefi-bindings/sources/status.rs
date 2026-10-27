@@ -42,7 +42,7 @@ impl EFI_STATUS {
   /// # Example
   ///
   /// ```rust,no_run
-  /// # use uefi_raw::{EFI_SYSTEM_TABLE, EFI_INPUT_KEY};
+  /// # use uefi_bindings::{EFI_SYSTEM_TABLE, EFI_INPUT_KEY};
   /// # let system_table: EFI_SYSTEM_TABLE = unimplemented!();
   /// let mut key = EFI_INPUT_KEY::default();
   /// let status = unsafe { system_table.ConIn().ReadKeyStroke(&mut key) };
@@ -63,7 +63,7 @@ impl EFI_STATUS {
   /// # Example
   ///
   /// ```rust
-  /// # use uefi_raw::{EFI_STATUS, EFI_WARN_BUFFER_TOO_SMALL};
+  /// # use uefi_bindings::{EFI_STATUS, EFI_WARN_BUFFER_TOO_SMALL};
   /// let status: EFI_STATUS = EFI_WARN_BUFFER_TOO_SMALL;
   /// assert!(!status.is_success());
   /// assert!(status.is_warning());
@@ -81,7 +81,7 @@ impl EFI_STATUS {
   /// # Example
   ///
   /// ```rust,no_run
-  /// # use uefi_raw::EFI_SYSTEM_TABLE;
+  /// # use uefi_bindings::EFI_SYSTEM_TABLE;
   /// # let system_table: EFI_SYSTEM_TABLE = unimplemented!();
   /// let status = unsafe { system_table.ConOut().ClearScreen() };
   /// if status.is_error() {
@@ -113,19 +113,19 @@ impl EFI_STATUS {
   /// # Example
   ///
   /// ```rust
-  /// # use uefi_raw::EFI_SUCCESS;
+  /// # use uefi_bindings::EFI_SUCCESS;
   /// let status = EFI_SUCCESS;
   /// status.unwrap();
   /// ```
   ///
   /// ```rust
-  /// # use uefi_raw::EFI_WARN_BUFFER_TOO_SMALL;
+  /// # use uefi_bindings::EFI_WARN_BUFFER_TOO_SMALL;
   /// let status = EFI_WARN_BUFFER_TOO_SMALL;
   /// status.unwrap();
   /// ```
   ///
   /// ```rust,should_panic
-  /// # use uefi_raw::EFI_ACCESS_DENIED;
+  /// # use uefi_bindings::EFI_ACCESS_DENIED;
   /// let status = EFI_ACCESS_DENIED;
   /// status.unwrap();
   /// ```
@@ -162,7 +162,7 @@ macro_rules! uefi_status {
       /// # Example
       ///
       /// ```rust
-      /// # use uefi_raw::{EFI_SUCCESS, EFI_NOT_READY};
+      /// # use uefi_bindings::{EFI_SUCCESS, EFI_NOT_READY};
       /// assert_eq!(format!("{EFI_SUCCESS:?}"), "EFI_SUCCESS(0)");
       /// assert_eq!(format!("{EFI_NOT_READY:?}"), "EFI_NOT_READY(6)");
       /// ```
@@ -184,7 +184,7 @@ macro_rules! uefi_status {
       /// # Example
       ///
       /// ```rust
-      /// # use uefi_raw::EFI_UNSUPPORTED;
+      /// # use uefi_bindings::EFI_UNSUPPORTED;
       /// assert_eq!(
       ///   format!("{EFI_UNSUPPORTED}"),
       ///   "The operation is not supported (EFI_UNSUPPORTED)"

@@ -8,4 +8,4 @@ name = "uefi_print"
 path = "sources/library.rs"
 
 [dependencies]
-uefi-raw = { workspace = true }
+uefi-bindings = { workspace = true }

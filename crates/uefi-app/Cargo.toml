@@ -9,8 +9,8 @@ path = "sources/main.rs"
 required-features = [ "uefi" ]
 
 [dependencies]
+uefi-bindings = { workspace = true }
 uefi-print = { workspace = true }
-uefi-raw = { workspace = true }
 uefi-string = { workspace = true }
 
 [features]

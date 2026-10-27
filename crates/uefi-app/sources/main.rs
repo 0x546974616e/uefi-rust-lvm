@@ -20,7 +20,7 @@ fn panic_impl(info: &PanicInfo) -> ! {
   }
 }
 
-use {uefi_print::*, uefi_raw::*, uefi_string::L};
+use {uefi_print::*, uefi_bindings::*, uefi_string::L};
 
 fn enumerate_block_io() {
   let mut handle_count = 0usize;

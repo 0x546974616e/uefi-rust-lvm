@@ -91,7 +91,7 @@ impl fmt::Display for GuidParserError {
 /// # Example
 ///
 /// ```rust
-/// # use uefi_raw::EFI_GUID;
+/// # use uefi_bindings::EFI_GUID;
 /// let guid = EFI_GUID::from_values(
 ///   (0x12345678, 0x9ABC, 0xDEF0),
 ///   [0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0],
@@ -164,7 +164,7 @@ impl EFI_GUID {
   /// # Example
   ///
   /// ```rust
-  /// # use uefi_raw::EFI_GUID;
+  /// # use uefi_bindings::EFI_GUID;
   /// let guid = EFI_GUID::from_values(
   ///   (0x12345678, 0x9ABC, 0xDEF0),
   ///   [0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0],
@@ -197,7 +197,7 @@ impl EFI_GUID {
   /// # Example
   ///
   /// ```rust
-  /// # use uefi_raw::EFI_GUID;
+  /// # use uefi_bindings::EFI_GUID;
   /// let guid = EFI_GUID::from_u128(0x123456789ABCDEF0123456789ABCDEF0);
   ///
   /// assert_eq!(
@@ -234,7 +234,7 @@ impl EFI_GUID {
   /// # Example
   ///
   /// ```rust
-  /// # use uefi_raw::EFI_GUID;
+  /// # use uefi_bindings::EFI_GUID;
   /// let guid = EFI_GUID::try_parse("12345678-9ABC-DEF0-1234-56789ABCDEF0");
   /// assert_eq!(guid, Ok(0x123456789ABCDEF0123456789ABCDEF0.into()));
   /// ```
@@ -261,7 +261,7 @@ impl EFI_GUID {
   /// # Example
   ///
   /// ```rust,should_panic
-  /// # use uefi_raw::EFI_GUID;
+  /// # use uefi_bindings::EFI_GUID;
   /// let _guid = EFI_GUID::parse_or_panic("1234");
   /// ```
   #[track_caller]
@@ -287,7 +287,7 @@ impl fmt::Display for EFI_GUID {
   /// # Example
   ///
   /// ```rust
-  /// use uefi_raw::EFI_GUID;
+  /// use uefi_bindings::EFI_GUID;
   /// // See `EFI_GUID::from_u128()` for details.
   /// let guid: EFI_GUID = 0x123456789ABCDEF0123456789ABCDEF0.into();
   /// assert_eq!(format!("{guid:?}"), "12345678-9ABC-DEF0-1234-56789ABCDEF0");

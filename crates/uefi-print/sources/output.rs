@@ -1,18 +1,18 @@
 use {
   core::fmt,
-  uefi_raw::{CHAR16, EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL},
+  uefi_bindings::{CHAR16, EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL},
 };
 
 pub fn print(
   output_protocol: impl FnOnce(
-    &uefi_raw::EFI_SYSTEM_TABLE,
+    &uefi_bindings::EFI_SYSTEM_TABLE,
   ) -> *const EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL,
   arguments: core::fmt::Arguments<'_>,
   // NOTE: core::format_args_nl!() is unstable.
   newline: bool,
 ) {
   use core::fmt::Write;
-  if let Some(system_table) = unsafe { uefi_raw::SYSTEM_TABLE.as_ref() } {
+  if let Some(system_table) = unsafe { uefi_bindings::SYSTEM_TABLE.as_ref() } {
     if let Some(console) = unsafe { output_protocol(system_table).as_ref() } {
       let mut output = BufferedOutput::new(console);
       let _result = output

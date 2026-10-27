@@ -6,21 +6,21 @@ version = 4
 name = "uefi-app"
 version = "0.1.0"
 dependencies = [
+ "uefi-bindings",
  "uefi-print",
- "uefi-raw",
  "uefi-string",
 ]
+
+[[package]]
+name = "uefi-bindings"
+version = "0.1.0"
 
 [[package]]
 name = "uefi-print"
 version = "0.1.0"
 dependencies = [
- "uefi-raw",
+ "uefi-bindings",
 ]
-
-[[package]]
-name = "uefi-raw"
-version = "0.1.0"
 
 [[package]]
 name = "uefi-runner"
