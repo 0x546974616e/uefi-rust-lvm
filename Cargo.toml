@@ -5,8 +5,8 @@ members = [ "crates/*" ]
 [workspace.dependencies]
 uefi-app = { path = "crates/uefi-app" }
 uefi-bindings = { path = "crates/uefi-bindings" }
-uefi-print = { path = "crates/uefi-print" }
 uefi-string = { path = "crates/uefi-string" }
+uefi-wrapper = { path = "crates/uefi-wrapper" }
 
 [profile.dev]
 panic = "abort"

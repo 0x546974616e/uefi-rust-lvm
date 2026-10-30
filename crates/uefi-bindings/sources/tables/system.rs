@@ -56,10 +56,10 @@ uefi_struct! {
     pub StdErr: #[pointer] pub EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL,
 
     /// A pointer to the *EFI Runtime Services Table*.
-    RuntimeServices: #[pointer] pub EFI_RUNTIME_SERVICES,
+    pub RuntimeServices: #[pointer] pub EFI_RUNTIME_SERVICES,
 
     /// A pointer to the *EFI Boot Services Table*.
-    BootServices: #[pointer] pub EFI_BOOT_SERVICES,
+    pub BootServices: #[pointer] pub EFI_BOOT_SERVICES,
 
     /// The number of system configuration tables in the buffer
     /// `ConfigurationTable`.

@@ -3,30 +3,12 @@ use {
   uefi_bindings::{CHAR16, EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL},
 };
 
-pub fn print(
-  output_protocol: impl FnOnce(
-    &uefi_bindings::EFI_SYSTEM_TABLE,
-  ) -> *const EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL,
-  arguments: core::fmt::Arguments<'_>,
-  // NOTE: core::format_args_nl!() is unstable.
-  newline: bool,
-) {
-  use core::fmt::Write;
-  if let Some(system_table) = unsafe { uefi_bindings::SYSTEM_TABLE.as_ref() } {
-    if let Some(console) = unsafe { output_protocol(system_table).as_ref() } {
-      let mut output = BufferedOutput::new(console);
-      let _result = output
-        .write_fmt(arguments)
-        .and_then(|_| if newline { output.write_char('\n') } else { Ok(()) })
-        .and_then(|_| output.flush());
-    }
-  }
-}
-
 /// Buffer capacity, **including** the `NUL` terminator.
 const BUFFER_SIZE: usize = 256;
 
 /// Buffered writer for the `EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL`.
+///
+/// # Description
 ///
 /// Text is buffered until the buffer is full or [`BufferedOutput::flush()`] is
 /// called. The buffer has a fixed capacity and does not allocate memory.
@@ -69,6 +51,8 @@ impl<'st> BufferedOutput<'st> {
 
   /// Writes the buffered text to the firmware.
   ///
+  /// # Description
+  ///
   /// Does nothing if the buffer is empty. Otherwise, appends a `NUL` terminator
   /// and passes the buffer to `EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL.OutputString()`.
   /// The buffer is cleared only if the firmware call succeeds.
@@ -92,6 +76,8 @@ impl<'st> BufferedOutput<'st> {
 
 impl<'st> fmt::Write for BufferedOutput<'st> {
   /// Appends a character to the buffer.
+  ///
+  /// # Description
   ///
   /// Embedded `\0` characters are ignored and line feeds (`\n`) are translated
   /// to CRLF (`\r\n`). BMP characters are emitted directly, while non-BMP

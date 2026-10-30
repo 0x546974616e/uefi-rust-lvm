@@ -1,11 +1,15 @@
 #![no_std]
 #![no_main]
 #![allow(unused)] // TODO TMP
-
-use core::{
-  panic::PanicInfo,
-  ptr::{addr_of, addr_of_mut},
-  slice,
+use {
+  core::{
+    panic::PanicInfo,
+    ptr::{addr_of, addr_of_mut},
+    slice,
+  },
+  uefi_bindings::*,
+  uefi_string::L,
+  uefi_wrapper::{efi_entry, prelude::*},
 };
 
 #[cfg(not(target_os = "uefi"))]
@@ -20,13 +24,13 @@ fn panic_impl(info: &PanicInfo) -> ! {
   }
 }
 
-use {uefi_print::*, uefi_bindings::*, uefi_string::L};
-
 fn enumerate_block_io() {
+  let boot_services = unsafe { get_boot_services() };
+
   let mut handle_count = 0usize;
   let mut handle_buffer: *const EFI_HANDLE = NULL();
   let status = unsafe {
-    (*BOOT_SERVICES).LocateHandleBuffer(
+    boot_services.LocateHandleBuffer(
       EFI_LOCATE_SEARCH_TYPE::ByProtocol,
       &EFI_BLOCK_IO_PROTOCOL_GUID,
       NULL(),
@@ -41,7 +45,7 @@ fn enumerate_block_io() {
       let mut block_io: *const EFI_BLOCK_IO_PROTOCOL = NULL();
 
       let status = unsafe {
-        (*BOOT_SERVICES).HandleProtocol(
+        boot_services.HandleProtocol(
           *handle,
           &EFI_BLOCK_IO_PROTOCOL_GUID,
           addr_of_mut!(block_io).cast(),
@@ -65,17 +69,10 @@ fn enumerate_block_io() {
   }
 }
 
-/// # Safety
-/// UEFI entry pointer
-// #[no_mangle]
-#[unsafe(export_name = "efi_main")]
-pub unsafe extern "efiapi" fn efi_main(
-  handle: EFI_HANDLE,
-  system_table: *const EFI_SYSTEM_TABLE,
-) -> EFI_STATUS {
-  unsafe { init_table_and_services(system_table) };
-  let system_table = unsafe { system_table.as_ref_unchecked() };
-  let boot_services = system_table.BootServices();
+#[efi_entry]
+fn efi_main2() -> EFI_STATUS {
+  let system_table = unsafe { get_system_table() };
+  let boot_services = unsafe { get_boot_services() };
 
   let stdout = system_table.ConOut();
   unsafe { stdout.ClearScreen() };
@@ -116,7 +113,9 @@ pub unsafe extern "efiapi" fn efi_main(
 
       if status.is_success() && text_out == stdout {
         println!("Ok: {text_out:?}");
-        unsafe { (*text_out).OutputString(L!("Zażółć gęślą jaźń!\r\n")) };
+        unsafe {
+          (*text_out).OutputString(L!("Zażółć gęślą jaźń!\r\n"))
+        };
       }
     }
 

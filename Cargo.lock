@@ -7,8 +7,8 @@ name = "uefi-app"
 version = "0.1.0"
 dependencies = [
  "uefi-bindings",
- "uefi-print",
  "uefi-string",
+ "uefi-wrapper",
 ]
 
 [[package]]
@@ -16,16 +16,21 @@ name = "uefi-bindings"
 version = "0.1.0"
 
 [[package]]
-name = "uefi-print"
-version = "0.1.0"
-dependencies = [
- "uefi-bindings",
-]
-
-[[package]]
 name = "uefi-runner"
 version = "0.1.0"
 
 [[package]]
 name = "uefi-string"
+version = "0.1.0"
+
+[[package]]
+name = "uefi-wrapper"
+version = "0.1.0"
+dependencies = [
+ "uefi-bindings",
+ "uefi-wrapper-macros",
+]
+
+[[package]]
+name = "uefi-wrapper-macros"
 version = "0.1.0"
