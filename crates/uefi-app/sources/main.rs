@@ -12,20 +12,29 @@ use {
   uefi_wrapper::{efi_entry, prelude::*},
 };
 
-#[cfg(not(target_os = "uefi"))]
-fn main() {}
-
 #[cfg_attr(test, allow(unused))]
 #[cfg_attr(not(test), panic_handler)]
 fn panic_impl(info: &PanicInfo) -> ! {
   println!("PANIC {info}.");
   loop {
+    // TODO: Stall then quit?
     core::hint::spin_loop();
   }
 }
 
 fn enumerate_block_io() {
+  let system_table = unsafe { get_system_table() };
   let boot_services = unsafe { get_boot_services() };
+
+  let mut device_path_to_text: *const EFI_DEVICE_PATH_TO_TEXT_PROTOCOL = NULL();
+  unsafe {
+    boot_services.LocateProtocol(
+      &EFI_DEVICE_PATH_TO_TEXT_PROTOCOL_GUID,
+      NULL(),
+      addr_of_mut!(device_path_to_text).cast(),
+    )
+  }
+  .unwrap();
 
   let mut handle_count = 0usize;
   let mut handle_buffer: *const EFI_HANDLE = NULL();
@@ -64,7 +73,72 @@ fn enumerate_block_io() {
         continue;
       };
 
-      println!("{media:?}");
+      // UEFI, the distinction is:
+      // - Device: The physical or virtual hardware that provides access to
+      //   storage.
+      // - Medium: The actual storage media inserted into or attached to that
+      //   device, containing data that can be read or written.
+      // Think of a DVD drive:
+      // - Device: DVD drive: The hardware exists and UEFI can communicate with
+      //   it.
+      // - Medium: DVD disk: The actual storage containing data.
+
+      println!("\n{media:#?}");
+
+      let mut device_path: *const EFI_DEVICE_PATH_PROTOCOL = NULL();
+      let status = unsafe {
+        boot_services.HandleProtocol(
+          *handle,
+          &EFI_DEVICE_PATH_PROTOCOL_GUID,
+          addr_of_mut!(device_path).cast(),
+        )
+      };
+
+      if status.is_error() {
+        println!("Device Path Error: {status}");
+      }
+
+      let text_path = unsafe {
+        (*device_path_to_text).ConvertDevicePathToText(
+          device_path,
+          false,
+          false,
+        )
+      };
+      if !text_path.is_null() {
+        print!("Device path: ");
+        unsafe { system_table.ConOut().OutputString(text_path) }.unwrap();
+        unsafe { boot_services.FreePool(text_path.cast()) }.unwrap();
+        println!();
+      }
+
+      if !media.MediaPresent {
+        println!("No medium present");
+        continue;
+      }
+
+      if media.BlockSize == 0 {
+        println!("Invalid block size");
+        continue;
+      }
+
+      let mut buffer = [0u8; 512];
+      let length = buffer.len().min(media.BlockSize as usize);
+      let status = unsafe {
+        block_io.ReadBlocks(
+          media.MediaId,
+          0,
+          length,
+          addr_of_mut!(buffer).cast(),
+        )
+      };
+
+      if status.is_error() {
+        println!("{status}");
+        continue;
+      }
+
+      println!("{:02X?}", &buffer[..length]);
     }
   }
 }

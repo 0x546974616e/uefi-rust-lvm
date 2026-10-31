@@ -1,4 +1,4 @@
-use crate::{BOOLEAN, EFI_LBA, UINT32, UINT64};
+use crate::{BOOLEAN, EFI_LBA, EFI_STATUS, UINT32, UINT64, UINTN, VOID};
 
 pub const EFI_BLOCK_IO_PROTOCOL_REVISION2: UINT64 = 0x00020001;
 pub const EFI_BLOCK_IO_PROTOCOL_REVISION3: UINT64 = (2 << 16) | 31;
@@ -18,7 +18,7 @@ uefi_struct! {
   /// updated by the code that produces the `EFI_BLOCK_IO_PROTOCOL` functions.
   pub struct EFI_BLOCK_IO_MEDIA {
     /// The current media ID. If the media changes, this value is changed.
-    MediaId: UINT32,
+    pub MediaId: UINT32,
 
     /// `TRUE` if the media is removable; otherwise, `FALSE`.
     RemovableMedia: BOOLEAN,
@@ -28,14 +28,14 @@ uefi_struct! {
     ///
     /// This field shows the media present status as of the most recent
     /// `EFI_BLOCK_IO_PROTOCOL.ReadBlocks()` or `WriteBlocks()` call.
-    MediaPresent: BOOLEAN,
+    pub MediaPresent: BOOLEAN,
 
     /// `TRUE` if LBA 0 is the first block of a partition; otherwise `FALSE`.
     ///
     /// `TRUE` if the `EFI_BLOCK_IO_PROTOCOL` was produced to abstract partition
     /// structures on the disk. `FALSE` if the BLOCK_IO protocol was produced
     /// to abstract the logical blocks on a hardware device.
-    LogicalPartition: BOOLEAN,
+    pub LogicalPartition: BOOLEAN,
 
     /// `TRUE` if the media is marked read-only otherwise, `FALSE`.
     ///
@@ -53,7 +53,7 @@ uefi_struct! {
     /// DEVICE data words 117-118 (i.e., *Words per Logical Sector*) (see
     /// ATA8-ACS). For SCSI devices, this is reported in the READ CAPACITY (16)
     /// parameter data *Logical Block Length In Bytes* field (see SBC-3).
-    BlockSize: UINT32,
+    pub BlockSize: UINT32,
 
     /// Supplies the alignment requirement for any buffer used in a data
     /// transfer.
@@ -94,7 +94,6 @@ uefi_struct! {
     /// this value will be zero.
     LogicalBlocksPerPhysicalBlock: UINT32,
 
-
     /// Returns the optimal transfer length granularity as a number of logical
     /// blocks.
     ///
@@ -105,6 +104,53 @@ uefi_struct! {
     /// granularity. If `LogicalPartition` is `TRUE` this value will be zero.
     OptimalTransferLengthGranularity: UINT32,
   }
+}
+
+uefi_function! {
+  #[version(2.11, "13.9.3")]
+  /// Reads the requested number of blocks from the device.
+  ///
+  /// # Parameters
+  ///
+  /// * `This`       - Indicates a pointer to the calling context.
+  /// * `MediaId`    - The media ID that the read request is for.
+  /// * `LBA`        - The starting logical block address to read from on the
+  ///                  device.
+  /// * `BufferSize` - The size of the `Buffer` in bytes. This must be a
+  ///                  multiple of the intrinsic block size of the device.
+  /// * `Buffer`     - A pointer to the destination buffer for the data. The
+  ///                  caller is responsible for either having implicit or
+  ///                  explicit ownership of the buffer.
+  ///
+  /// # Description
+  ///
+  /// The `ReadBlocks()` function reads the requested number of blocks from the
+  /// device. All the blocks are read, or an error is returned.
+  ///
+  /// If there is no media in the device, the function returns `EFI_NO_MEDIA`.
+  /// If the `MediaId` is not the ID for the current media in the device, the
+  /// function returns `EFI_MEDIA_CHANGED`. The function must return
+  /// `EFI_NO_MEDIA` or `EFI_MEDIA_CHANGED` even if `LBA`, `BufferSize`, or
+  /// `Buffer` are invalid so the caller can probe for changes in media state.
+  ///
+  /// # Errors
+  ///
+  /// * `EFI_SUCCESS`           - The data was read correctly from the device.
+  /// * `EFI_DEVICE_ERROR`      - The device reported an error while attempting
+  ///                             to perform the read operation.
+  /// * `EFI_NO_MEDIA`          - There is no media in the device.
+  /// * `EFI_MEDIA_CHANGED`     - The MediaId is not for the current media.
+  /// * `EFI_BAD_BUFFER_SIZE`   - The `BufferSize` parameter is not a multiple
+  ///                             of the intrinsic block size of the device.
+  /// * `EFI_INVALID_PARAMETER` - The read request contains LBAs that are not
+  ///                             valid, or the buffer is not on proper alignment.
+  pub fn EFI_BLOCK_READ for EFI_BLOCK_IO_PROTOCOL::ReadBlocks(
+    &This,
+    #[in] MediaId: UINT32,
+    #[in] LBA: EFI_LBA,
+    #[in] BufferSize: UINTN,
+    #[out] Buffer: *mut VOID,
+  ) -> EFI_STATUS;
 }
 
 uefi_struct! {
@@ -134,7 +180,7 @@ uefi_struct! {
     Reset: #[todo],
 
     /// Reads the requested number of blocks from the device.
-    ReadBlocks: #[todo],
+    ReadBlocks: #[function] EFI_BLOCK_READ,
 
     /// Writes the requested number of blocks to the device.
     WriteBlocks: #[todo],

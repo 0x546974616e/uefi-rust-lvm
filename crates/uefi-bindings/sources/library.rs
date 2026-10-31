@@ -20,13 +20,14 @@ mod tables {
 
 mod protocols {
   pub mod block_io;
+  pub mod device_path;
   pub mod text_input;
   pub mod text_output;
 }
 
 pub use {
   guid::*,
-  protocols::{block_io::*, text_input::*, text_output::*},
+  protocols::{block_io::*, device_path::*, text_input::*, text_output::*},
   status::*,
   tables::{boot::*, header::*, runtime::*, system::*},
   types::*,

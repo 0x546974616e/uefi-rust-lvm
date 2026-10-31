@@ -230,6 +230,46 @@ uefi_function! {
   ) -> EFI_STATUS;
 }
 
+uefi_function! {
+  #[version(2.11, "7.3.16")]
+  /// Returns the first protocol instance that matches the given protocol.
+  ///
+  /// # Parameters
+  ///
+  /// * `Protocol`     - Provides the protocol to search for.
+  /// * `Registration` - Optional registration key returned from
+  ///                    `EFI_BOOT_SERVICES.RegisterProtocolNotify()`. If
+  ///                    `Registration` is `NULL`, then it is ignored.
+  /// * `Interface`    - On return, a pointer to the first interface that
+  ///                    matches Protocol and Registration.
+  ///
+  /// # Description
+  ///
+  /// The `LocateProtocol()` function finds the first device handle that support
+  /// Protocol, and returns a pointer to the protocol interface from that handle
+  /// in `Interface`. If no protocol instances are found, then `Interface` is
+  /// set to `NULL`.
+  ///
+  /// If `Registration` is `NULL`, and there are no handles in the handle
+  /// database that support Protocol, then `EFI_NOT_FOUND` is returned.
+  ///
+  /// If `Registration` is not `NULL`, and there are no new handles for
+  /// `Registration`, then `EFI_NOT_FOUND` is returned.
+  ///
+  /// # Errors
+  ///
+  /// * `EFI_SUCCESS`           - A protocol instance matching `Protocol` was
+  ///                             found and returned in `Interface`.
+  /// * `EFI_INVALID_PARAMETER` - `Interface` or `Protocol` is `NULL`.
+  /// * `EFI_NOT_FOUND`         - No protocol instances were found that match
+  ///                             `Protocol` and `Registration`.
+  pub fn EFI_LOCATE_PROTOCOL for EFI_BOOT_SERVICES::LocateProtocol(
+    #[in] Protocol: *const EFI_GUID ,
+    #[in(optional)] Registration: *const VOID,
+    #[out] Interface: *mut *const VOID,
+  ) -> EFI_STATUS;
+}
+
 uefi_struct! {
   #[version(2.11, "4.4.1")]
   /// Contains a table header and pointers to all of the boot services.
@@ -387,7 +427,7 @@ uefi_struct! {
 
     /// Finds the first handle in the handle database the supports the requested
     /// protocol.
-    LocateProtocol: #[todo], // EFI 1.1+
+    LocateProtocol: #[function] EFI_LOCATE_PROTOCOL, // EFI 1.1+
 
     /// Installs one or more protocol interfaces onto a handle.
     InstallMultipleProtocolInterfaces: #[todo], // EFI 1.1+

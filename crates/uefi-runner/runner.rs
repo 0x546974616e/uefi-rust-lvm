@@ -10,25 +10,39 @@ fn is_uefi_extension(string: &OsStr) -> bool {
   string.eq_ignore_ascii_case("efi")
 }
 
-fn get_efi_binary_path() -> io::Result<PathBuf> {
-  let mut arguments = env::args_os().skip(1);
-  let Some(efi_binary) = arguments.next().map(PathBuf::from) else {
-    return Err(io::Error::other("Missing EFI binary argument"));
-  };
+struct Arguments {
+  efi_binary: PathBuf,
+  use_serial_stdio: bool,
+}
 
-  if arguments.next().is_some() {
-    // NOTE: Pour l'instant on s'attend qu'à ça.
-    return Err(io::Error::other("Unexpected extra arguments"));
+impl Arguments {
+  fn parse() -> io::Result<Self> {
+    let mut arguments = env::args_os().skip(1);
+    let Some(efi_binary) = arguments.next().map(PathBuf::from) else {
+      return Err(io::Error::other("Missing EFI binary argument"));
+    };
+
+    if !efi_binary.extension().is_some_and(is_uefi_extension) {
+      return Err(io::Error::other(format!(
+        "Expected an EFI binary, got: {}",
+        efi_binary.display(),
+      )));
+    }
+
+    let use_serial_stdio = arguments
+      .next()
+      .is_some_and(|argument| argument.eq_ignore_ascii_case("stdio"));
+
+    if arguments.next().is_some() {
+      // NOTE: Pour l'instant on s'attend qu'à ça.
+      return Err(io::Error::other("Unexpected extra arguments"));
+    }
+
+    Ok(Arguments {
+      efi_binary,
+      use_serial_stdio,
+    })
   }
-
-  if !efi_binary.extension().is_some_and(is_uefi_extension) {
-    return Err(io::Error::other(format!(
-      "Expected an EFI binary, got: {}",
-      efi_binary.display(),
-    )));
-  }
-
-  Ok(efi_binary)
 }
 
 fn prepare_esp_directory(efi_binary: &Path) -> io::Result<PathBuf> {
@@ -51,48 +65,65 @@ fn prepare_esp_directory(efi_binary: &Path) -> io::Result<PathBuf> {
   Ok(esp_directory)
 }
 
-fn run_qemu(esp_directory: &Path) -> io::Result<ExitStatus> {
+fn run_qemu(esp_directory: &Path, stdio: bool) -> io::Result<ExitStatus> {
   // TODO: Escape comma with `,,` in QEMU path.
   // TODO(?): QEMU `-blockdev` ? `-device` ?
   // TODO(?): -serial stdio
+
+  let mut arguments: Vec<String> = vec![
+    // Set the name of the guest.
+    "-name".into(),
+    "UEFI".into(),
+    // The recommended way to use OVMF is with a pflash parameter.
+    // (The following is not recommended `-bios /usr/share/ovmf/OVMF.fd`.)
+    // TODO(?): OVMF image can be splitted into CODE and VARS section.
+    "-drive".into(),
+    format!(
+      "if=pflash,format=raw,unit=0,file={},readonly=on",
+      Path::new(env!("OVMF")).display()
+    ),
+    // QEMU can emulate a virtual drive with a FAT filesystem.
+    // https://en.wikibooks.org/wiki/QEMU/Devices/Storage#Virtual_FAT_filesystem_(VVFAT)
+    "-drive".into(),
+    format!(
+      "file=fat:rw:{},media=disk,format=raw",
+      esp_directory.display()
+    ),
+    // Prevent recent versions of QEMU from attempting a PXE (network)
+    // boot when no boot disk is found.
+    "-net".into(),
+    "none".into(),
+  ];
+
+  if stdio {
+    arguments.extend([
+      "-display".into(),
+      "none".into(),
+      // Connects the VM's serial port to the host terminal, allowing input
+      // and output between them.
+      "-serial".into(),
+      "stdio".into(),
+    ])
+  } else {
+    arguments.extend([
+      // Ensure that the mouse cursor is visible when interacting with the
+      // virtual machine.
+      "-display".into(),
+      "default,show-cursor=on".into(),
+    ]);
+  }
+
   Command::new(env!("QEMU"))
     .stdout(Stdio::inherit())
     .stderr(Stdio::inherit())
-    .args([
-      // Set the name of the guest.
-      "-name",
-      "UEFI",
-      // The recommended way to use OVMF is with a pflash parameter.
-      // (The following is not recommended `-bios /usr/share/ovmf/OVMF.fd`.)
-      // TODO(?): OVMF image can be splitted into CODE and VARS section.
-      "-drive",
-      &format!(
-        "if=pflash,format=raw,unit=0,file={},readonly=on",
-        Path::new(env!("OVMF")).display()
-      ),
-      // QEMU can emulate a virtual drive with a FAT filesystem.
-      // https://en.wikibooks.org/wiki/QEMU/Devices/Storage#Virtual_FAT_filesystem_(VVFAT)
-      "-drive",
-      &format!(
-        "file=fat:rw:{},media=disk,format=raw",
-        esp_directory.display()
-      ),
-      // Ensure that the mouse cursor is visible when interacting with the
-      // virtual machine.
-      "-display",
-      "default,show-cursor=on",
-      // Prevent recent versions of QEMU from attempting a PXE (network)
-      // boot when no boot disk is found.
-      "-net",
-      "none",
-    ])
+    .args(arguments)
     .status()
 }
 
 fn run() -> io::Result<ExitStatus> {
-  let efi_binary = get_efi_binary_path()?;
-  let esp_directory = prepare_esp_directory(&efi_binary)?;
-  run_qemu(&esp_directory)
+  let arguments = Arguments::parse()?;
+  let esp_directory = prepare_esp_directory(&arguments.efi_binary)?;
+  run_qemu(&esp_directory, arguments.use_serial_stdio)
 }
 
 fn main() -> ExitCode {

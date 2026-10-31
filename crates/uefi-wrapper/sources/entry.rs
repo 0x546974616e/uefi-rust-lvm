@@ -61,6 +61,12 @@ macro_rules! efi_main {
 /// Returns the status produced by `main` on successful initialization, or
 /// [`EFI_INVALID_PARAMETER`] if the system table, runtime services, or boot
 /// services pointer is null.
+///
+/// # Safety
+///
+/// The caller must ensure that `system_table` and its associated service table
+/// pointers are valid, properly aligned, and remain accessible for the duration
+/// of this function.
 pub unsafe fn _impl_efi_main(
   _handle: EFI_HANDLE,
   system_table: *const EFI_SYSTEM_TABLE,
