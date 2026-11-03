@@ -71,22 +71,22 @@ impl fmt::Display for GuidParserError {
 ///
 /// | String | Buffer |            EFI_GUID            |     EDK II     |
 /// |:------:|:------:|--------------------------------|----------------|
-/// |   aa   |    3   | `TimeLow[24:31]`               | `Data1[24:31]` |
-/// |   bb   |    2   | `TimeLow[16:23]`               | `Data1[16:23]` |
-/// |   cc   |    1   | `TimeLow[8:15]`                | `Data1[8:15]`  |
-/// |   dd   |    0   | `TimeLow[0:7]`                 | `Data1[0:7]`   |
-/// |   ee   |    5   | `TimeMid[8:15]`                | `Data2[8:15]`  |
-/// |   ff   |    4   | `TimeMid[0:7]`                 | `Data2[0:7]`   |
-/// |   gg   |    7   | `TimeHighAndVersion[8:15]`     | `Data3[8:15]`  |
-/// |   hh   |    6   | `TimeHighAndVersion[0:7]`      | `Data3[0:7]`   |
-/// |   ii   |    8   | `ClockSeqHighAndReserved[0:7]` | `Data4[0:7]`   |
-/// |   jj   |    9   | `ClockSeqLow[0:7]`             | `Data4[8:15]`  |
-/// |   kk   |   10   | `Node[0:7]`                    | `Data4[16:23]` |
-/// |   ll   |   11   | `Node[8:15]`                   | `Data4[24:31]` |
-/// |   mm   |   12   | `Node[16:23]`                  | `Data4[32:39]` |
-/// |   nn   |   13   | `Node[24:31]`                  | `Data4[40:47]` |
-/// |   oo   |   14   | `Node[32:39]`                  | `Data4[48:55]` |
-/// |   pp   |   15   | `Node[40:47]`                  | `Data4[56:63]` |
+/// |  `aa`  |    3   | `TimeLow[24:31]`               | `Data1[24:31]` |
+/// |  `bb`  |    2   | `TimeLow[16:23]`               | `Data1[16:23]` |
+/// |  `cc`  |    1   | `TimeLow[8:15]`                | `Data1[8:15]`  |
+/// |  `dd`  |    0   | `TimeLow[0:7]`                 | `Data1[0:7]`   |
+/// |  `ee`  |    5   | `TimeMid[8:15]`                | `Data2[8:15]`  |
+/// |  `ff`  |    4   | `TimeMid[0:7]`                 | `Data2[0:7]`   |
+/// |  `gg`  |    7   | `TimeHighAndVersion[8:15]`     | `Data3[8:15]`  |
+/// |  `hh`  |    6   | `TimeHighAndVersion[0:7]`      | `Data3[0:7]`   |
+/// |  `ii`  |    8   | `ClockSeqHighAndReserved[0:7]` | `Data4[0:7]`   |
+/// |  `jj`  |    9   | `ClockSeqLow[0:7]`             | `Data4[8:15]`  |
+/// |  `kk`  |   10   | `Node[0:7]`                    | `Data4[16:23]` |
+/// |  `ll`  |   11   | `Node[8:15]`                   | `Data4[24:31]` |
+/// |  `mm`  |   12   | `Node[16:23]`                  | `Data4[32:39]` |
+/// |  `nn`  |   13   | `Node[24:31]`                  | `Data4[40:47]` |
+/// |  `oo`  |   14   | `Node[32:39]`                  | `Data4[48:55]` |
+/// |  `pp`  |   15   | `Node[40:47]`                  | `Data4[56:63]` |
 ///
 /// # Example
 ///
@@ -281,7 +281,7 @@ impl EFI_GUID {
   }
 }
 
-impl fmt::Display for EFI_GUID {
+impl fmt::Debug for EFI_GUID {
   /// Formats the GUID uppercase hexadecimal digits.
   ///
   /// # Example
@@ -308,12 +308,6 @@ impl fmt::Display for EFI_GUID {
       self.Node[4],
       self.Node[5]
     )
-  }
-}
-
-impl fmt::Debug for EFI_GUID {
-  fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-    fmt::Display::fmt(self, formatter)
   }
 }
 
@@ -423,6 +417,77 @@ mod inner {
       ],
     })
   }
+}
+
+macro_rules! uefi_guid {
+  (
+    $(
+      #[version($($GUID_VERSION:literal),+)]
+      $(#[$GUID_ATTRIBUTE:meta])*
+      $GUID_VISIBILITY:vis const $GUID_NAME:ident = $GUID_VALUE:literal;
+    )*
+  ) => {
+    $(
+      $(#[$GUID_ATTRIBUTE])*
+      #[doc = ""]
+      #[doc = $crate::uefi_version!($($GUID_VERSION),+)]
+      $GUID_VISIBILITY const $GUID_NAME: $crate::EFI_GUID =
+        $crate::EFI_GUID::parse_or_panic($GUID_VALUE);
+    )*
+
+    impl fmt::Display for EFI_GUID {
+      /// Formats known GUIDs using their human-readable names.
+      ///
+      /// Unknown GUIDs are formatted as uppercase hexadecimal strings.
+      ///
+      /// # Example
+      ///
+      /// ```rust
+      /// # use uefi_bindings::{EFI_GUID, EFI_BLOCK_IO_PROTOCOL_GUID};
+      /// // Known GUID.
+      /// let guid: EFI_GUID = EFI_BLOCK_IO_PROTOCOL_GUID;
+      /// assert_eq!(format!("{guid}"), "EFI_BLOCK_IO_PROTOCOL_GUID");
+      ///
+      /// // Unknown GUID.
+      /// let guid: EFI_GUID = 0x123456789ABCDEF0123456789ABCDEF0.into();
+      /// assert_eq!(format!("{guid}"), "12345678-9ABC-DEF0-1234-56789ABCDEF0");
+      /// ```
+      fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        let name = match self {
+          $(&$GUID_NAME => stringify!($GUID_NAME),)*
+          guid => return fmt::Debug::fmt(guid, formatter),
+        };
+        write!(formatter, "{name}")
+      }
+    }
+  };
+}
+
+uefi_guid! {
+  #[version(2.11, "10.2")]
+  /// Device path protocol.
+  pub const EFI_DEVICE_PATH_PROTOCOL_GUID =
+    "09576E91-6D3F-11D2-8E39-00A0C969723B";
+
+  #[version(2.11, "10.6.2")]
+  /// Device path protocol.
+  pub const EFI_DEVICE_PATH_TO_TEXT_PROTOCOL_GUID =
+    "8B843E20-8132-4852-90CC-551A4E4A7F1C";
+
+  #[version(2.11, "12.3.1")]
+  /// This protocol is used to obtain input from the *ConsoleIn* device.
+  pub const EFI_SIMPLE_TEXT_INPUT_PROTOCOL_GUID =
+    "387477C1-69C7-11D2-8E39-00A0C969723B";
+
+  #[version(2.11, "12.4.1")]
+  /// This protocol is used to control text-based output devices.
+  pub const EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL_GUID =
+    "387477C2-69C7-11D2-8E39-00A0C969723B";
+
+  #[version(2.11, "13.9.1")]
+  /// This protocol provides control over block devices.
+  pub const EFI_BLOCK_IO_PROTOCOL_GUID =
+    "964E5B21-6459-11D2-8E39-00A0C969723B";
 }
 
 #[cfg(test)]

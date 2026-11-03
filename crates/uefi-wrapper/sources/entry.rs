@@ -30,17 +30,17 @@ use {
 /// ```
 #[macro_export]
 macro_rules! efi_main {
-  ($VISIBILITY:vis fn $FUNCTION_NAME:ident()
+  ($VISIBILITY:vis $(unsafe)? fn $FUNCTION_NAME:ident()
     -> $RETURN_TYPE:ty { $($FUNCTION_BODY:tt)* }
   ) => {
     #[doc(hidden)]
     #[unsafe(export_name = "efi_main")]
     pub unsafe extern "efiapi" fn efi_main(
-      handle: uefi_bindings::EFI_HANDLE,
-      system_table: *const uefi_bindings::EFI_SYSTEM_TABLE,
+      handle: ::uefi_bindings::EFI_HANDLE,
+      system_table: *const ::uefi_bindings::EFI_SYSTEM_TABLE,
     ) -> EFI_STATUS {
       fn $FUNCTION_NAME() -> $RETURN_TYPE {
-        $($FUNCTION_BODY)*
+        unsafe { $($FUNCTION_BODY)* }
       }
 
       $crate::entry::_impl_efi_main(handle, system_table, $FUNCTION_NAME)

@@ -1,6 +1,6 @@
 use std::{
   env,
-  ffi::OsStr,
+  ffi::{OsStr, OsString},
   fs, io,
   path::{Path, PathBuf},
   process::{Command, ExitCode, ExitStatus, Stdio},
@@ -8,6 +8,10 @@ use std::{
 
 fn is_uefi_extension(string: &OsStr) -> bool {
   string.eq_ignore_ascii_case("efi")
+}
+
+fn is_stdio(string: OsString) -> bool {
+  string.eq_ignore_ascii_case("stdio")
 }
 
 struct Arguments {
@@ -29,9 +33,8 @@ impl Arguments {
       )));
     }
 
-    let use_serial_stdio = arguments
-      .next()
-      .is_some_and(|argument| argument.eq_ignore_ascii_case("stdio"));
+    // Check if the serial port should be redirected to the host terminal.
+    let use_serial_stdio = arguments.next().is_some_and(is_stdio);
 
     if arguments.next().is_some() {
       // NOTE: Pour l'instant on s'attend qu'à ça.
@@ -68,7 +71,6 @@ fn prepare_esp_directory(efi_binary: &Path) -> io::Result<PathBuf> {
 fn run_qemu(esp_directory: &Path, stdio: bool) -> io::Result<ExitStatus> {
   // TODO: Escape comma with `,,` in QEMU path.
   // TODO(?): QEMU `-blockdev` ? `-device` ?
-  // TODO(?): -serial stdio
 
   let mut arguments: Vec<String> = vec![
     // Set the name of the guest.
@@ -93,6 +95,10 @@ fn run_qemu(esp_directory: &Path, stdio: bool) -> io::Result<ExitStatus> {
     // boot when no boot disk is found.
     "-net".into(),
     "none".into(),
+    // Don't create default devices. Normally, QEMU sets the default devices
+    // like serial port, parallel port, virtual console, monitor device, VGA
+    // adapter, floppy  and  CD-ROM  drive and others.
+    "-nodefaults".into(),
   ];
 
   if stdio {
@@ -106,6 +112,9 @@ fn run_qemu(esp_directory: &Path, stdio: bool) -> io::Result<ExitStatus> {
     ])
   } else {
     arguments.extend([
+      // Add a standard VGA card to emulate.
+      "-vga".into(),
+      "std".into(),
       // Ensure that the mouse cursor is visible when interacting with the
       // virtual machine.
       "-display".into(),

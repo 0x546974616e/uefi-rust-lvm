@@ -144,7 +144,7 @@ fn enumerate_block_io() {
 }
 
 #[efi_entry]
-fn efi_main2() -> EFI_STATUS {
+unsafe fn efi_main2() -> EFI_STATUS {
   let system_table = unsafe { get_system_table() };
   let boot_services = unsafe { get_boot_services() };
 

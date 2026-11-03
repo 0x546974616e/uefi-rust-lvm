@@ -1,12 +1,5 @@
 use crate::{BOOLEAN, CHAR16, EFI_STATUS, INT32};
 
-uefi_guid! {
-  #[version(2.11, "12.4.1")]
-  /// This protocol is used to control text-based output devices.
-  pub const EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL_GUID =
-    "387477C2-69C7-11D2-8E39-00A0C969723B";
-}
-
 uefi_struct! {
   #[version(2.11, "12.4.1")]
   /// Mode structure pointed to by `EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL`.

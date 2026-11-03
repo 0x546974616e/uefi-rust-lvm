@@ -1,59 +1,46 @@
 #![allow(clippy::collapsible_if)]
 use {
-  crate::{globals::get_system_table, output::BufferedOutput},
+  crate::{globals::SYSTEM_TABLE, output::BufferedOutput},
+  core::sync::atomic::Ordering,
   uefi_bindings::EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL,
 };
 
 #[macro_export]
 macro_rules! print {
   ($($ARGUMENT:tt)*) => {{
-    $crate::print::_print(core::format_args!($($ARGUMENT)*));
-  }};
-}
-
-#[macro_export]
-macro_rules! println {
-  () => {{
-    $crate::print!("\n");
-  }};
-
-  ($($ARGUMENT:tt)*) => {{
-    $crate::print::_println(core::format_args!($($ARGUMENT)*));
+    $crate::print::_print(core::format_args!($($ARGUMENT)*), false);
   }};
 }
 
 #[macro_export]
 macro_rules! eprint {
   ($($ARGUMENT:tt)*) => {{
-    $crate::print::_eprint(core::format_args!($($ARGUMENT)*));
+    $crate::print::_eprint(core::format_args!($($ARGUMENT)*), false);
+  }};
+}
+
+#[macro_export]
+macro_rules! println {
+  () => {{ $crate::print!("\n"); }};
+  ($($ARGUMENT:tt)*) => {{
+    $crate::print::_print(core::format_args!($($ARGUMENT)*), true);
   }};
 }
 
 #[macro_export]
 macro_rules! eprintln {
-  () => {{
-    $crate::eprint!("\n");
-  }};
-
+  () => {{ $crate::eprint!("\n"); }};
   ($($ARGUMENT:tt)*) => {{
-    $crate::print::_eprintln(core::format_args!($($ARGUMENT)*));
+    $crate::print::_eprint(core::format_args!($($ARGUMENT)*), true);
   }};
 }
 
-pub fn _print(arguments: core::fmt::Arguments<'_>) {
-  print(|table| table.ConOut, arguments, false);
+pub fn _print(arguments: core::fmt::Arguments<'_>, newline: bool) {
+  print(|table| table.ConOut, arguments, newline);
 }
 
-pub fn _println(arguments: core::fmt::Arguments<'_>) {
-  print(|table| table.ConOut, arguments, true);
-}
-
-pub fn _eprint(arguments: core::fmt::Arguments<'_>) {
-  print(|table| table.StdErr, arguments, false);
-}
-
-pub fn _eprintln(arguments: core::fmt::Arguments<'_>) {
-  print(|table| table.StdErr, arguments, true);
+pub fn _eprint(arguments: core::fmt::Arguments<'_>, newline: bool) {
+  print(|table| table.StdErr, arguments, newline);
 }
 
 fn print(
@@ -65,12 +52,14 @@ fn print(
   newline: bool,
 ) {
   use core::fmt::Write;
-  let system_table = unsafe { get_system_table() };
-  if let Some(console) = unsafe { output_protocol(system_table).as_ref() } {
-    let mut output = BufferedOutput::new(console);
-    let _result = output
-      .write_fmt(arguments)
-      .and_then(|_| if newline { output.write_char('\n') } else { Ok(()) })
-      .and_then(|_| output.flush());
+  let pointer = SYSTEM_TABLE.load(Ordering::Acquire);
+  if let Some(system_table) = unsafe { pointer.as_ref() } {
+    if let Some(console) = unsafe { output_protocol(system_table).as_ref() } {
+      let mut output = BufferedOutput::new(console);
+      let _result = output
+        .write_fmt(arguments)
+        .and_then(|_| if newline { output.write_char('\n') } else { Ok(()) })
+        .and_then(|_| output.flush());
+    }
   }
 }

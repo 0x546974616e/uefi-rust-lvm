@@ -4,15 +4,15 @@ use {
 };
 
 /// Global *System Table* pointer.
-static SYSTEM_TABLE: AtomicPtr<EFI_SYSTEM_TABLE> =
+pub(crate) static SYSTEM_TABLE: AtomicPtr<EFI_SYSTEM_TABLE> =
   AtomicPtr::new(core::ptr::null_mut());
 
 /// Global *Runtime Services* pointer.
-static RUNTIME_SERVICES: AtomicPtr<EFI_RUNTIME_SERVICES> =
+pub(crate) static RUNTIME_SERVICES: AtomicPtr<EFI_RUNTIME_SERVICES> =
   AtomicPtr::new(core::ptr::null_mut());
 
 /// Global *Runtime Services* pointer.
-static BOOT_SERVICES: AtomicPtr<EFI_BOOT_SERVICES> =
+pub(crate) static BOOT_SERVICES: AtomicPtr<EFI_BOOT_SERVICES> =
   AtomicPtr::new(core::ptr::null_mut());
 
 /// Update the global *System Table* pointer.

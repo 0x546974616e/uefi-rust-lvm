@@ -1,3 +1,5 @@
+use crate::{UINT32, UINT64};
+
 uefi_struct! {
   #[version(2.11, "4.2.1")]
   /// Data structure that precedes all of the standard EFI table types.
@@ -22,7 +24,7 @@ uefi_struct! {
     /// A 64-bit signature that identifies the type of table that follows.
     /// Unique signatures have been generated for the EFI System Table, the EFI
     /// *Boot Services Table*, and the *EFI Runtime Services Table*.
-    Signature: u64,
+    Signature: UINT64,
 
     /// The revision of the EFI Specification to which this table conforms.
     ///
@@ -51,16 +53,16 @@ uefi_struct! {
     ///
     /// Note that EFI **1.10** did not follow this convention and was referred
     /// to as **1.10**, not **1.1**.
-    Revision: u32,
+    Revision: UINT32,
 
     /// The size, in bytes, of the entire table including the `EFI_TABLE_HEADER`.
-    HeaderSize: u32,
+    HeaderSize: UINT32,
 
     /// The 32-bit CRC for the entire table. This value is computed by setting
     /// this field to 0, and computing the 32-bit CRC for `HeaderSize` bytes.
-    CRC32: u32,
+    CRC32: UINT32,
 
     /// Reserved field that must be set to `0`.
-    Reserved: u32,
+    Reserved: UINT32,
   }
 }

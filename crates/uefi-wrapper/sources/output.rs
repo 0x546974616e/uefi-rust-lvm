@@ -3,6 +3,9 @@ use {
   uefi_bindings::{CHAR16, EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL},
 };
 
+/// Maximum Unicode code point in the Basic Multilingual Plane (BMP).
+const MAX_BMP_CODEPOINT: u32 = CHAR16::MAX as u32;
+
 /// Buffer capacity, **including** the `NUL` terminator.
 const BUFFER_SIZE: usize = 256;
 
@@ -34,7 +37,7 @@ impl<'st> BufferedOutput<'st> {
     // above U+FFFF. Supplementary characters belong to the Supplementary Planes
     // and require surrogate pairs in UTF-16. Such characters are therefore
     // replaced with a question mark. (See 2.11 - 33.2.6 Strings for more.)
-    if character as u32 > CHAR16::MAX as u32 {
+    if character as u32 > MAX_BMP_CODEPOINT {
       character = '?';
     }
 

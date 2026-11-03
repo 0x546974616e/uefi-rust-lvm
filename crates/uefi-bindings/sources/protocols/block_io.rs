@@ -3,13 +3,6 @@ use crate::{BOOLEAN, EFI_LBA, EFI_STATUS, UINT32, UINT64, UINTN, VOID};
 pub const EFI_BLOCK_IO_PROTOCOL_REVISION2: UINT64 = 0x00020001;
 pub const EFI_BLOCK_IO_PROTOCOL_REVISION3: UINT64 = (2 << 16) | 31;
 
-uefi_guid! {
-  #[version(2.11, "13.9.1")]
-  /// This protocol provides control over block devices.
-  pub const EFI_BLOCK_IO_PROTOCOL_GUID =
-    "964E5B21-6459-11D2-8E39-00A0C969723B";
-}
-
 uefi_struct! {
   #[version(2.11, "13.9.1")]
   /// read-only data related to `EFI_BLOCK_IO_MEDIA`.

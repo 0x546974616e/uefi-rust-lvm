@@ -1,12 +1,5 @@
 use crate::{BOOLEAN, CHAR16, VOID};
 
-uefi_guid! {
-  #[version(2.11, "10.2")]
-  /// Device path protocol.
-  pub const EFI_DEVICE_PATH_PROTOCOL_GUID =
-    "09576E91-6D3F-11D2-8E39-00A0C969723B";
-}
-
 /// Device path protocol.
 ///
 /// # Description
@@ -30,13 +23,6 @@ uefi_guid! {
 #[doc = ""]
 #[doc = uefi_version!(2.11, "10.2")]
 pub type EFI_DEVICE_PATH_PROTOCOL = VOID;
-
-uefi_guid! {
-  #[version(2.11, "10.6.2")]
-  /// Device path protocol.
-  pub const EFI_DEVICE_PATH_TO_TEXT_PROTOCOL_GUID  =
-    "8B843E20-8132-4852-90CC-551A4E4A7F1C";
-}
 
 uefi_function! {
   #[version(2.11, "10.6.3")]

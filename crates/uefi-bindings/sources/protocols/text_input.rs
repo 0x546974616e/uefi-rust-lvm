@@ -1,12 +1,5 @@
 use crate::{BOOLEAN, EFI_EVENT, EFI_INPUT_KEY, EFI_STATUS};
 
-uefi_guid! {
-  #[version(2.11, "12.3.1")]
-  /// This protocol is used to obtain input from the *ConsoleIn* device.
-  pub const EFI_SIMPLE_TEXT_INPUT_PROTOCOL_GUID =
-    "387477C1-69C7-11D2-8E39-00A0C969723B";
-}
-
 uefi_function! {
   #[version(2.11, "12.3.2")]
   /// Resets the input device hardware.

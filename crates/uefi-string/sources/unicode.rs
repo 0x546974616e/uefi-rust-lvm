@@ -305,13 +305,13 @@ pub const fn convert_utf8_to_utf16_or_panic(input: &[u8], output: &mut [u16]) {
   while input_position < input.len() {
     let codepoint = decode_utf8_char_or_panic(input, input_position);
     let (mut i, bytes) = (0, codepoint.encode_utf16(&mut utf16_buffer));
+    input_position += codepoint.len_utf8();
+
     while i < bytes.len() {
       output[output_position] = bytes[i];
       output_position += 1;
       i += 1;
     }
-
-    input_position += codepoint.len_utf8();
   }
 }
 
