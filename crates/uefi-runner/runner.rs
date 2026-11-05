@@ -68,6 +68,18 @@ fn prepare_esp_directory(efi_binary: &Path) -> io::Result<PathBuf> {
   Ok(esp_directory)
 }
 
+fn find_disk_images() -> io::Result<Vec<PathBuf>> {
+  let mut images = Vec::new();
+
+  if let Some(path) = option_env!("IMAGE") {
+    for image in fs::read_dir(path)? {
+      images.push(image?.path());
+    }
+  }
+
+  Ok(images)
+}
+
 fn run_qemu(esp_directory: &Path, stdio: bool) -> io::Result<ExitStatus> {
   // TODO: Escape comma with `,,` in QEMU path.
   // TODO(?): QEMU `-blockdev` ? `-device` ?
@@ -100,6 +112,17 @@ fn run_qemu(esp_directory: &Path, stdio: bool) -> io::Result<ExitStatus> {
     // adapter, floppy  and  CD-ROM  drive and others.
     "-nodefaults".into(),
   ];
+
+  for image in find_disk_images()? {
+    arguments.extend([
+      "-drive".into(),
+      format!(
+        // "file={},format=raw,media=disk",
+        "file={},format=raw,if=virtio",
+        image.display(),
+      ),
+    ])
+  }
 
   if stdio {
     arguments.extend([

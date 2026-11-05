@@ -22,6 +22,66 @@ fn panic_impl(info: &PanicInfo) -> ! {
   }
 }
 
+pub const BOOT_CODE_LENGTH: usize = 446;
+
+/// Master Boot Record
+///
+/// # Description
+///
+/// **Master Boot Record** (MBR) is the **first sector of a hard disk** and the
+/// place where all the information about the disk and booting can be found. It
+/// is the most essential part of the booting process. Along with the bootloader
+/// program, MBR also contains details regarding the partitions of the hard
+/// disk. The size of MBR is commonly less than or equal to **512 bytes**.
+///
+/// # Structure
+///
+/// ```txt
+/// ┌─────────────────────────────────────────────────────────┬
+/// │                                                         │
+/// │                     Bootstrap Code                      │ 446 bytes
+/// │                      (Boot Loader)                      │
+/// │                                                         │
+/// │┌╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴┐╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴┐│
+/// │╎      Disk Signature (optional)       ╎    Reserved    ╎│ (4 + 2 bytes)
+/// ├┴──────────────────────────────────────┴────────────────┴┼
+/// │                     Partition Table                     │ 64 bytes
+/// │┌╴╴╴╴╴╴╴╴╴╴╴╴╴┐╴╴╴╴╴╴╴╴╴╴╴╴╴┐╴╴╴╴╴╴╴╴╴╴╴╴╴┐╴╴╴╴╴╴╴╴╴╴╴╴╴┐│
+/// │╎ Partition 1 ╎ Partition 2 ╎ Partition 3 ╎ Partition 4 ╎│ (16 bytes each)
+/// ├┴─────────────┴─────────────┴─────────────┴─────────────┴┼
+/// │              Boot Signature (Magic Number)              │ 2 bytes
+/// └─────────────────────────────────────────────────────────┴
+/// ```
+#[repr(C)]
+#[derive(Debug)]
+pub struct Mbr {
+  /// First 440 bytes: bootstrap code area excluding the last 6 bytes.
+  pub boot_code: [u8; 440],
+
+  /// Windows-NT-style disk serial at offset 440 (little-endian `u32`).
+  ///
+  /// Pre-NT MBRs leave this as zero or random data.
+  pub disk_signature: u32,
+
+  /// 2 reserved bytes at offset 444 — should be `[0x00, 0x00]`.
+  pub reserved: [u8; 2],
+
+  /// Four 16-byte primary partition entries.
+  pub partition_table: [PartitionEntry; 4],
+
+  /// Boot signature at offset 510 — must be `[0x55, 0xAA]`.
+  pub boot_signature: [u8; 2],
+}
+
+#[repr(C)]
+#[derive(Debug)]
+pub struct PartitionEntry {
+  x: [u8; 16],
+}
+
+const _: () = assert!(size_of::<Mbr>() == 512);
+
+
 fn enumerate_block_io() {
   let system_table = unsafe { get_system_table() };
   let boot_services = unsafe { get_boot_services() };
@@ -83,7 +143,7 @@ fn enumerate_block_io() {
       //   it.
       // - Medium: DVD disk: The actual storage containing data.
 
-      println!("\n{media:#?}");
+      // println!("\n{media:#?}");
 
       let mut device_path: *const EFI_DEVICE_PATH_PROTOCOL = NULL();
       let status = unsafe {
@@ -122,6 +182,10 @@ fn enumerate_block_io() {
         continue;
       }
 
+      if media.LogicalPartition {
+        continue;
+      }
+
       let mut buffer = [0u8; 512];
       let length = buffer.len().min(media.BlockSize as usize);
       let status = unsafe {
@@ -138,7 +202,16 @@ fn enumerate_block_io() {
         continue;
       }
 
-      println!("{:02X?}", &buffer[..length]);
+      let buffer = &buffer[..length];
+      let (p, mbr, _s) = unsafe { buffer.align_to::<Mbr>() };
+      if p.is_empty() && !mbr.is_empty() {
+        // println!("{:X?}", mbr);
+        for entry in &mbr[0].partition_table {
+          println!("{:?}", entry);
+        }
+      } else {
+        println!("{:02X?}", buffer);
+      }
     }
   }
 }
