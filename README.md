@@ -125,6 +125,7 @@ The project uses `nightly` for code formatting.
 
 ## TODO
 
+- BitLocker ?
 - https://doc.rust-lang.org/unstable-book/language-features/lang-items.html
 - https://doc.rust-lang.org/nightly/core/attribute.no_std.html
 - `-Z build-std-features=compiler-builtins-mem` ?

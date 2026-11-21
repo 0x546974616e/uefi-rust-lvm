@@ -7,12 +7,17 @@ name = "uefi-app"
 version = "0.1.0"
 dependencies = [
  "uefi-bindings",
+ "uefi-disk",
  "uefi-string",
  "uefi-wrapper",
 ]
 
 [[package]]
 name = "uefi-bindings"
+version = "0.1.0"
+
+[[package]]
+name = "uefi-disk"
 version = "0.1.0"
 
 [[package]]

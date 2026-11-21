@@ -470,7 +470,7 @@ uefi_guid! {
     "09576E91-6D3F-11D2-8E39-00A0C969723B";
 
   #[version(2.11, "10.6.2")]
-  /// Device path protocol.
+  /// Convert device nodes and paths to text.
   pub const EFI_DEVICE_PATH_TO_TEXT_PROTOCOL_GUID =
     "8B843E20-8132-4852-90CC-551A4E4A7F1C";
 

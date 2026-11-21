@@ -70,24 +70,37 @@ fn prepare_esp_directory(efi_binary: &Path) -> io::Result<PathBuf> {
 
 fn find_disk_images() -> io::Result<Vec<PathBuf>> {
   let mut images = Vec::new();
-
   if let Some(path) = option_env!("IMAGE") {
     for image in fs::read_dir(path)? {
       images.push(image?.path());
     }
   }
-
   Ok(images)
 }
 
 fn run_qemu(esp_directory: &Path, stdio: bool) -> io::Result<ExitStatus> {
   // TODO: Escape comma with `,,` in QEMU path.
   // TODO(?): QEMU `-blockdev` ? `-device` ?
+  let mut command = Command::new(env!("QEMU"));
 
-  let mut arguments: Vec<String> = vec![
+  command.stdout(Stdio::inherit());
+  command.stderr(Stdio::inherit());
+
+  command.args([
     // Set the name of the guest.
-    "-name".into(),
-    "UEFI".into(),
+    "-name",
+    "UEFI",
+    // Prevent recent versions of QEMU from attempting a PXE (network)
+    // boot when no boot disk is found.
+    "-net",
+    "none",
+    // Don't create default devices. Normally, QEMU sets the default devices
+    // like serial port, parallel port, virtual console, monitor device, VGA
+    // adapter, floppy  and  CD-ROM  drive and others.
+    "-nodefaults",
+  ]);
+
+  command.args([
     // The recommended way to use OVMF is with a pflash parameter.
     // (The following is not recommended `-bios /usr/share/ovmf/OVMF.fd`.)
     // TODO(?): OVMF image can be splitted into CODE and VARS section.
@@ -103,53 +116,40 @@ fn run_qemu(esp_directory: &Path, stdio: bool) -> io::Result<ExitStatus> {
       "file=fat:rw:{},media=disk,format=raw",
       esp_directory.display()
     ),
-    // Prevent recent versions of QEMU from attempting a PXE (network)
-    // boot when no boot disk is found.
-    "-net".into(),
-    "none".into(),
-    // Don't create default devices. Normally, QEMU sets the default devices
-    // like serial port, parallel port, virtual console, monitor device, VGA
-    // adapter, floppy  and  CD-ROM  drive and others.
-    "-nodefaults".into(),
-  ];
+  ]);
 
   for image in find_disk_images()? {
-    arguments.extend([
+    command.args([
       "-drive".into(),
       format!(
         // "file={},format=raw,media=disk",
         "file={},format=raw,if=virtio",
         image.display(),
       ),
-    ])
-  }
-
-  if stdio {
-    arguments.extend([
-      "-display".into(),
-      "none".into(),
-      // Connects the VM's serial port to the host terminal, allowing input
-      // and output between them.
-      "-serial".into(),
-      "stdio".into(),
-    ])
-  } else {
-    arguments.extend([
-      // Add a standard VGA card to emulate.
-      "-vga".into(),
-      "std".into(),
-      // Ensure that the mouse cursor is visible when interacting with the
-      // virtual machine.
-      "-display".into(),
-      "default,show-cursor=on".into(),
     ]);
   }
 
-  Command::new(env!("QEMU"))
-    .stdout(Stdio::inherit())
-    .stderr(Stdio::inherit())
-    .args(arguments)
-    .status()
+  if stdio {
+    command.args([
+      "-display", "none",
+      // Connects the VM's serial port to the host terminal, allowing input
+      // and output between them.
+      "-serial", "stdio",
+    ]);
+  } else {
+    command.args([
+      // Add a standard VGA card to emulate.
+      "-vga",
+      "std",
+      // Ensure that the mouse cursor is visible when interacting with the
+      // virtual machine.
+      "-display",
+      "default,show-cursor=on",
+    ]);
+  }
+
+  eprintln!("{command:?}");
+  command.status()
 }
 
 fn run() -> io::Result<ExitStatus> {

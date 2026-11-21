@@ -10,6 +10,7 @@ required-features = [ "uefi" ]
 
 [dependencies]
 uefi-bindings = { workspace = true }
+uefi-disk = { workspace = true }
 uefi-string = { workspace = true }
 uefi-wrapper = { workspace = true }
 

@@ -64,7 +64,7 @@ uefi_struct! {
     /// user addressable logical sectors) (see ATA8-ACS) minus one. For SCSI
     /// devices, this is reported in the READ CAPACITY (16) parameter data
     /// *Returned Logical Block Address* field (see SBC-3) minus one.
-    LastBlock: EFI_LBA,
+    pub LastBlock: EFI_LBA,
 
     /// Returns the first LBA is aligned to a physical block boundary.
     ///

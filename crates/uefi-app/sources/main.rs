@@ -3,11 +3,13 @@
 #![allow(unused)] // TODO TMP
 use {
   core::{
+    fmt,
     panic::PanicInfo,
     ptr::{addr_of, addr_of_mut},
     slice,
   },
   uefi_bindings::*,
+  uefi_disk::mbr::*,
   uefi_string::L,
   uefi_wrapper::{efi_entry, prelude::*},
 };
@@ -21,66 +23,6 @@ fn panic_impl(info: &PanicInfo) -> ! {
     core::hint::spin_loop();
   }
 }
-
-pub const BOOT_CODE_LENGTH: usize = 446;
-
-/// Master Boot Record
-///
-/// # Description
-///
-/// **Master Boot Record** (MBR) is the **first sector of a hard disk** and the
-/// place where all the information about the disk and booting can be found. It
-/// is the most essential part of the booting process. Along with the bootloader
-/// program, MBR also contains details regarding the partitions of the hard
-/// disk. The size of MBR is commonly less than or equal to **512 bytes**.
-///
-/// # Structure
-///
-/// ```txt
-/// ┌─────────────────────────────────────────────────────────┬
-/// │                                                         │
-/// │                     Bootstrap Code                      │ 446 bytes
-/// │                      (Boot Loader)                      │
-/// │                                                         │
-/// │┌╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴┐╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴┐│
-/// │╎      Disk Signature (optional)       ╎    Reserved    ╎│ (4 + 2 bytes)
-/// ├┴──────────────────────────────────────┴────────────────┴┼
-/// │                     Partition Table                     │ 64 bytes
-/// │┌╴╴╴╴╴╴╴╴╴╴╴╴╴┐╴╴╴╴╴╴╴╴╴╴╴╴╴┐╴╴╴╴╴╴╴╴╴╴╴╴╴┐╴╴╴╴╴╴╴╴╴╴╴╴╴┐│
-/// │╎ Partition 1 ╎ Partition 2 ╎ Partition 3 ╎ Partition 4 ╎│ (16 bytes each)
-/// ├┴─────────────┴─────────────┴─────────────┴─────────────┴┼
-/// │              Boot Signature (Magic Number)              │ 2 bytes
-/// └─────────────────────────────────────────────────────────┴
-/// ```
-#[repr(C)]
-#[derive(Debug)]
-pub struct Mbr {
-  /// First 440 bytes: bootstrap code area excluding the last 6 bytes.
-  pub boot_code: [u8; 440],
-
-  /// Windows-NT-style disk serial at offset 440 (little-endian `u32`).
-  ///
-  /// Pre-NT MBRs leave this as zero or random data.
-  pub disk_signature: u32,
-
-  /// 2 reserved bytes at offset 444 — should be `[0x00, 0x00]`.
-  pub reserved: [u8; 2],
-
-  /// Four 16-byte primary partition entries.
-  pub partition_table: [PartitionEntry; 4],
-
-  /// Boot signature at offset 510 — must be `[0x55, 0xAA]`.
-  pub boot_signature: [u8; 2],
-}
-
-#[repr(C)]
-#[derive(Debug)]
-pub struct PartitionEntry {
-  x: [u8; 16],
-}
-
-const _: () = assert!(size_of::<Mbr>() == 512);
-
 
 fn enumerate_block_io() {
   let system_table = unsafe { get_system_table() };
@@ -165,6 +107,23 @@ fn enumerate_block_io() {
           false,
         )
       };
+
+      // HD(
+      //   PartitionNumber,
+      //   PartitionFormat,
+      //   Signature,
+      //   StartingLBA,
+      //   SizeInLBA
+      // )
+
+      // HD(
+      //   PartitionNumber,
+      //   GPT,
+      //   UniquePartitionGUID,
+      //   StartingLBA,
+      //   SizeInLBA
+      // )
+
       if !text_path.is_null() {
         print!("Device path: ");
         unsafe { system_table.ConOut().OutputString(text_path) }.unwrap();
@@ -205,9 +164,32 @@ fn enumerate_block_io() {
       let buffer = &buffer[..length];
       let (p, mbr, _s) = unsafe { buffer.align_to::<Mbr>() };
       if p.is_empty() && !mbr.is_empty() {
+        let mbr = &mbr[0];
+        // let id = identify_loader(&mbr.boot_code[..]);
+        // println!("Loader = {id:?}");
+        println!("Id = {:?}", mbr.boot_code_id());
         // println!("{:X?}", mbr);
-        for entry in &mbr[0].partition_table {
-          println!("{:?}", entry);
+        println!("0x{:X}", u32::from_le_bytes(mbr.disk_signature));
+        for entry in &mbr.partition_table {
+          if entry.is_zeroed() {
+            println!("Empty MbrPartitionEntry");
+            continue;
+          }
+
+          println!("{:X?}", entry);
+          // [lba_start, lba_start+lba_count−1]
+          let number_of_sectors = media.LastBlock + 1;
+          // EFI_ATA_PASS_THRU_PROTOCOL can provided HPC AND SPT
+          let lba_end = entry.end_lba();
+
+          println!(
+            "    LBA End: {lba_end:X}, CHS End: {:X?}",
+            if number_of_sectors / (1024 * 63) == 16 {
+              entry.end_chs.to_lba(16, 63) // TMP QEMU
+            } else {
+              entry.end_chs.to_standard_lba()
+            },
+          );
         }
       } else {
         println!("{:02X?}", buffer);

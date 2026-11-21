@@ -3,8 +3,8 @@ resolver = "3"
 members = [ "crates/*" ]
 
 [workspace.dependencies]
-uefi-app = { path = "crates/uefi-app" }
 uefi-bindings = { path = "crates/uefi-bindings" }
+uefi-disk = { path = "crates/uefi-disk" }
 uefi-string = { path = "crates/uefi-string" }
 uefi-wrapper = { path = "crates/uefi-wrapper" }
 
