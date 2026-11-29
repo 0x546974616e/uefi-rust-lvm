@@ -50,10 +50,10 @@ include_mbr!(
   /// Windows™ 7, 8/8.1 or 10 MBR.
   #[source("https://daniel.sedory.com/asm/mbr/W7MBR.htm#CHS")]
   MBR_WINDOWS_7_8_10 = "mbr-windows-7-8-10.bin",
-  /// Grub Legacy MBR.
+  /// GRUB Legacy MBR.
   #[source("https://daniel.sedory.com/asm/mbr/GRUB.htm")]
   MBR_GRUB_LEGACY = "mbr-grub-legacy.bin",
-  /// Grub2 MBR.
+  /// GRUB2 MBR.
   #[source("#MyComputer")]
   MBR_GRUB_2 = "mbr-grub-2.bin",
   /// Lilo MBR.
@@ -88,11 +88,11 @@ fn test_msdos_3_30() {
     [
       MbrPartitionEntry {
         boot_indicator: 0x80,
-        start_chs: Chs::from_values(0, 1, 1),
+        starting_chs: Chs::from_values(0, 1, 1),
         partition_type: MBR_PARTTYPE_W95_FAT32,
-        end_chs: Chs::from_values(765, 127, 63),
-        start_lba: 63.into(),
-        lba_count: 6176961.into(),
+        ending_chs: Chs::from_values(765, 127, 63),
+        starting_lba: 63.into(),
+        size_in_lba: 6176961.into(),
       },
       MbrPartitionEntry::zeroed(),
       MbrPartitionEntry::zeroed(),
@@ -113,11 +113,11 @@ fn test_windows_95_98_me() {
     [
       MbrPartitionEntry {
         boot_indicator: 0x80,
-        start_chs: Chs::from_values(0, 1, 1),
+        starting_chs: Chs::from_values(0, 1, 1),
         partition_type: MBR_PARTTYPE_W95_FAT32,
-        end_chs: Chs::from_values(765, 127, 63),
-        start_lba: 63.into(),
-        lba_count: 6176961.into(),
+        ending_chs: Chs::from_values(765, 127, 63),
+        starting_lba: 63.into(),
+        size_in_lba: 6176961.into(),
       },
       MbrPartitionEntry::zeroed(),
       MbrPartitionEntry::zeroed(),
@@ -138,11 +138,11 @@ fn test_windows_2000_or_xp() {
     [
       MbrPartitionEntry {
         boot_indicator: 0x80,
-        start_chs: Chs::from_values(0, 1, 1),
+        starting_chs: Chs::from_values(0, 1, 1),
         partition_type: MBR_PARTTYPE_HPFS_NTFS_EXFAT,
-        end_chs: Chs::from_values(765, 127, 63),
-        start_lba: 63.into(),
-        lba_count: 6176961.into(),
+        ending_chs: Chs::from_values(765, 127, 63),
+        starting_lba: 63.into(),
+        size_in_lba: 6176961.into(),
       },
       MbrPartitionEntry::zeroed(),
       MbrPartitionEntry::zeroed(),
@@ -163,11 +163,11 @@ fn test_windows_vista() {
     [
       MbrPartitionEntry {
         boot_indicator: 0x80,
-        start_chs: Chs::from_values(0, 32, 33),
+        starting_chs: Chs::from_values(0, 32, 33),
         partition_type: MBR_PARTTYPE_HPFS_NTFS_EXFAT,
-        end_chs: CHS_OVERFLOW_MARKER_FE,
-        start_lba: 2048.into(),
-        lba_count: 25331712.into(),
+        ending_chs: CHS_OVERFLOW_MARKER_FE,
+        starting_lba: 2048.into(),
+        size_in_lba: 25331712.into(),
       },
       MbrPartitionEntry::zeroed(),
       MbrPartitionEntry::zeroed(),
@@ -188,19 +188,19 @@ fn test_windows_7_8_10() {
     [
       MbrPartitionEntry {
         boot_indicator: 0x80,
-        start_chs: Chs::from_values(0, 32, 33),
+        starting_chs: Chs::from_values(0, 32, 33),
         partition_type: MBR_PARTTYPE_HPFS_NTFS_EXFAT,
-        end_chs: Chs::from_values(12, 223, 19),
-        start_lba: 2048.into(),
-        lba_count: 204800.into(),
+        ending_chs: Chs::from_values(12, 223, 19),
+        starting_lba: 2048.into(),
+        size_in_lba: 204800.into(),
       },
       MbrPartitionEntry {
         boot_indicator: 0x00,
-        start_chs: Chs::from_values(12, 223, 20),
+        starting_chs: Chs::from_values(12, 223, 20),
         partition_type: MBR_PARTTYPE_HPFS_NTFS_EXFAT,
-        end_chs: CHS_OVERFLOW_MARKER_FE,
-        start_lba: 206848.into(),
-        lba_count: 0.into(),
+        ending_chs: CHS_OVERFLOW_MARKER_FE,
+        starting_lba: 206848.into(),
+        size_in_lba: 0.into(),
       },
       MbrPartitionEntry::zeroed(),
       MbrPartitionEntry::zeroed(),
@@ -218,35 +218,35 @@ fn test_grub_legacy() {
     [
       MbrPartitionEntry {
         boot_indicator: 0x80,
-        start_chs: Chs::from_values(0, 1, 1),
+        starting_chs: Chs::from_values(0, 1, 1),
         partition_type: MBR_PARTTYPE_HPFS_NTFS_EXFAT,
-        end_chs: Chs::from_values(877, 254, 63,),
-        start_lba: 63.into(),
-        lba_count: 14105007.into(),
+        ending_chs: Chs::from_values(877, 254, 63,),
+        starting_lba: 63.into(),
+        size_in_lba: 14105007.into(),
       },
       MbrPartitionEntry {
         boot_indicator: 0x00,
-        start_chs: Chs::from_values(878, 0, 1),
+        starting_chs: Chs::from_values(878, 0, 1),
         partition_type: MBR_PARTTYPE_W95_FAT32_LBA,
-        end_chs: CHS_OVERFLOW_MARKER_FE,
-        start_lba: 14105070.into(),
-        lba_count: 12289725.into(),
+        ending_chs: CHS_OVERFLOW_MARKER_FE,
+        starting_lba: 14105070.into(),
+        size_in_lba: 12289725.into(),
       },
       MbrPartitionEntry {
         boot_indicator: 0x00,
-        start_chs: CHS_OVERFLOW_MARKER_FE,
+        starting_chs: CHS_OVERFLOW_MARKER_FE,
         partition_type: MBR_PARTTYPE_LINUX,
-        end_chs: CHS_OVERFLOW_MARKER_FE,
-        start_lba: 26394795.into(),
-        lba_count: 208845.into(),
+        ending_chs: CHS_OVERFLOW_MARKER_FE,
+        starting_lba: 26394795.into(),
+        size_in_lba: 208845.into(),
       },
       MbrPartitionEntry {
         boot_indicator: 0,
-        start_chs: CHS_OVERFLOW_MARKER_FE,
+        starting_chs: CHS_OVERFLOW_MARKER_FE,
         partition_type: MBR_PARTTYPE_W95_EXT_D_LBA,
-        end_chs: CHS_OVERFLOW_MARKER_FE,
-        start_lba: 26603640.into(),
-        lba_count: 13414275.into(),
+        ending_chs: CHS_OVERFLOW_MARKER_FE,
+        starting_lba: 26603640.into(),
+        size_in_lba: 13414275.into(),
       },
     ]
   );
@@ -262,19 +262,19 @@ fn test_grub_2() {
     [
       MbrPartitionEntry {
         boot_indicator: 0x80,
-        start_chs: Chs::from_values(4, 4, 1),
+        starting_chs: Chs::from_values(4, 4, 1),
         partition_type: MBR_PARTTYPE_LINUX,
-        end_chs: Chs::from_values(1023, 254, 2),
-        start_lba: 2048.into(),
-        lba_count: 7337984.into(),
+        ending_chs: Chs::from_values(1023, 254, 2),
+        starting_lba: 2048.into(),
+        size_in_lba: 7337984.into(),
       },
       MbrPartitionEntry {
         boot_indicator: 0,
-        start_chs: Chs::from_values(1023, 254, 2),
+        starting_chs: Chs::from_values(1023, 254, 2),
         partition_type: MBR_PARTTYPE_EXTENDED,
-        end_chs: Chs::from_values(1023, 254, 2),
-        start_lba: 7342078.into(),
-        lba_count: 1044482.into(),
+        ending_chs: Chs::from_values(1023, 254, 2),
+        starting_lba: 7342078.into(),
+        size_in_lba: 1044482.into(),
       },
       MbrPartitionEntry::zeroed(),
       MbrPartitionEntry::zeroed(),
@@ -292,19 +292,19 @@ fn test_lilo() {
     [
       MbrPartitionEntry {
         boot_indicator: 0x80,
-        start_chs: Chs::from_values(0, 1, 1),
+        starting_chs: Chs::from_values(0, 1, 1),
         partition_type: MBR_PARTTYPE_LINUX,
-        end_chs: Chs::from_values(456, 31, 63),
-        start_lba: 63.into(),
-        lba_count: 921249.into(),
+        ending_chs: Chs::from_values(456, 31, 63),
+        starting_lba: 63.into(),
+        size_in_lba: 921249.into(),
       },
       MbrPartitionEntry {
         boot_indicator: 0x00,
-        start_chs: Chs::from_values(457, 0, 1),
+        starting_chs: Chs::from_values(457, 0, 1),
         partition_type: MBR_PARTTYPE_EXTENDED,
-        end_chs: Chs::from_values(522, 31, 63),
-        start_lba: 921312.into(),
-        lba_count: 133056.into(),
+        ending_chs: Chs::from_values(522, 31, 63),
+        starting_lba: 921312.into(),
+        size_in_lba: 133056.into(),
       },
       MbrPartitionEntry::zeroed(),
       MbrPartitionEntry::zeroed(),
@@ -329,27 +329,27 @@ fn test_truecrypt() {
     [
       MbrPartitionEntry {
         boot_indicator: 0x80,
-        start_chs: Chs::from_values(0, 32, 33),
+        starting_chs: Chs::from_values(0, 32, 33),
         partition_type: MBR_PARTTYPE_HPFS_NTFS_EXFAT,
-        end_chs: Chs::from_values(12, 223, 19),
-        start_lba: 2048.into(),
-        lba_count: 204800.into(),
+        ending_chs: Chs::from_values(12, 223, 19),
+        starting_lba: 2048.into(),
+        size_in_lba: 204800.into(),
       },
       MbrPartitionEntry {
         boot_indicator: 0x00,
-        start_chs: Chs::from_values(12, 223, 20),
+        starting_chs: Chs::from_values(12, 223, 20),
         partition_type: MBR_PARTTYPE_HPFS_NTFS_EXFAT,
-        end_chs: CHS_OVERFLOW_MARKER_FE,
-        start_lba: 206848.into(),
-        lba_count: 40685568.into(),
+        ending_chs: CHS_OVERFLOW_MARKER_FE,
+        starting_lba: 206848.into(),
+        size_in_lba: 40685568.into(),
       },
       MbrPartitionEntry {
         boot_indicator: 0,
-        start_chs: CHS_OVERFLOW_MARKER_FE,
+        starting_chs: CHS_OVERFLOW_MARKER_FE,
         partition_type: MBR_PARTTYPE_HPFS_NTFS_EXFAT,
-        end_chs: CHS_OVERFLOW_MARKER_FE,
-        start_lba: 40892416.into(),
-        lba_count: 1046528.into(),
+        ending_chs: CHS_OVERFLOW_MARKER_FE,
+        starting_lba: 40892416.into(),
+        size_in_lba: 1046528.into(),
       },
       MbrPartitionEntry::zeroed(),
     ]
@@ -359,6 +359,7 @@ fn test_truecrypt() {
 #[test]
 fn test_protective_mbr() {
   let mbr = read_mbr(PROTECTIVE_MBR);
+  assert!(mbr.is_protective_mbr());
   assert_eq!(mbr.boot_code_id(), BootCodeId::AllZeros);
   assert_eq!(mbr.disk_signature, [0x00, 0x00, 0x00, 0x00]);
   assert_eq!(mbr.boot_signature, MBR_MAGIC_BOOT_SIGNATURE);
@@ -368,11 +369,12 @@ fn test_protective_mbr() {
     [
       MbrPartitionEntry {
         boot_indicator: 0x00,
-        start_chs: Chs::from_values(0, 0, 1),
+        // NOTE: StartCHS was `0x000100`, why ?
+        starting_chs: Chs::from_values(0, 0, 2),
         partition_type: MBR_PARTTYPE_GPT,
-        end_chs: CHS_OVERFLOW_MARKER_FE,
-        start_lba: 1.into(),
-        lba_count: 41943039.into(),
+        ending_chs: CHS_OVERFLOW_MARKER_FE,
+        starting_lba: 1.into(),
+        size_in_lba: 41943039.into(),
       },
       MbrPartitionEntry::zeroed(),
       MbrPartitionEntry::zeroed(),

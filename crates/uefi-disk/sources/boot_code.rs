@@ -49,7 +49,7 @@ const MSDOS_3_30_STUB: [u8; 8] = concat_bytes(&[0xFA], &WINDOWS_STUB);
 /// Source: <https://daniel.sedory.com/asm/mbr/GRUB.htm>
 const GRUD_LEGACY_STUB: [u8; 3] = [0xEB, 0x48, 0x90];
 
-/// Grub 2 stub.
+/// GRUB 2 stub.
 ///
 /// ```txt
 /// 7C00 EB63          JMP   7C4A          ; Jump (short) over BPB data
@@ -98,12 +98,6 @@ pub fn identify_loader(boot_code: &[u8; 440]) -> BootCodeId {
 
   if boot_code.starts_with(&GRUD_2_STUB) {
     return BootCodeId::Grub("2");
-  }
-
-  // MS-DOS 3.30, 1987
-  // IBM® Personal Computer™ DOS 2.00
-  if boot_code.starts_with(&MSDOS_3_30_STUB) {
-    return BootCodeId::MsDos("3.30");
   }
 
   // """
@@ -155,22 +149,46 @@ pub fn identify_loader(boot_code: &[u8; 440]) -> BootCodeId {
     return boot_code_id;
   }
 
+  // MS-DOS 3.30, 1987
+  // IBM® Personal Computer™ DOS 2.00
+  if boot_code.starts_with(&MSDOS_3_30_STUB) {
+    return BootCodeId::MsDos("3.30");
+  }
+
   if let Some(bytes) = boot_code.get(3..) {
     if bytes.starts_with(b"SYSLINUX") {
       return BootCodeId::Syslinux;
     }
   }
 
+  // """
+  // The executable code of the LILO MBR begins with a 'Clear Interrupts' (CLI)
+  // instruction (`FA`), then continues with a two-byte Jump Instruction (`EB
+  // 6C`) pointing to the body of the code at offsets `0x06F` through `0x170`.
+  // Although the code is that of a Master Boot Record, it contains a section of
+  // data at the beginning of the sector (similar to many OS Boot Records)
+  // making it necessary to JMP (Jump) over that section to the rest of the
+  // code. The LILO Name is embedded near the start of this data section to
+  // identify the sector as a LILO MBR (from offsets 006h through 009h). The
+  // `lba` string is optional; it indicates that LILO should use its LBA sector
+  // code. The Hex Word at offset `0x00C-0x00D` (̀0x0014`) shows this code is
+  // for version 20 (14 hex = 20 decimal) of LILO.
+  // """
+  // Source: https://daniel.sedory.com/asm/mbr/LILOmbr.htm
   if let Some(bytes) = boot_code.get(6..) {
     if bytes.starts_with(b"LILO") {
       return BootCodeId::Lilo;
     }
   }
 
+  // """
   // TrueCrypt is detected with the hardcoded string following the first jump:
-  // ` TrueCrypt Boot Loader` at offset 5. TrueCrypt uses hardcoded and
+  // `␣TrueCrypt␣Boot␣Loader` at offset 5. TrueCrypt uses hardcoded and
   // not-localized error strings. Therefore every TrueCrypt MBR should have the
   // same code from start to end.
+  // """
+  // Source:
+  // https://github.com/ANSSI-FR/bootcode_parser/blob/master/bootcode_parser.py
   if let Some(bytes) = boot_code.get(6..) {
     if bytes.starts_with(b"TrueCrypt") {
       return BootCodeId::TrueCrypt;

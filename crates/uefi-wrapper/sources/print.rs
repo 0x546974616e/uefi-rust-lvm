@@ -1,4 +1,3 @@
-#![allow(clippy::collapsible_if)]
 use {
   crate::{globals::SYSTEM_TABLE, output::BufferedOutput},
   core::sync::atomic::Ordering,

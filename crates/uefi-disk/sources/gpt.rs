@@ -1,0 +1,4 @@
+// GUID
+// Header
+// Entry
+// CRC

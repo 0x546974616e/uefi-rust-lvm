@@ -1,8 +1,8 @@
 use proc_macro::{Delimiter, Group, TokenStream, TokenTree};
 
 #[proc_macro_attribute]
-pub fn efi_entry(args: TokenStream, input: TokenStream) -> TokenStream {
-  if !args.is_empty() {
+pub fn efi_entry(arguments: TokenStream, input: TokenStream) -> TokenStream {
+  if !arguments.is_empty() {
     panic!("Entry attribute accepts no arguments");
   }
 

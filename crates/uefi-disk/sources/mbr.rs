@@ -5,7 +5,7 @@ use {
     const_assert,
     primitive::UnalignedLeU32,
   },
-  core::fmt,
+  core::{fmt, mem::replace},
 };
 
 /// MBR boot signature (magic number).
@@ -33,7 +33,7 @@ pub const MBR_MAGIC_BOOT_SIGNATURE: [u8; 2] = [0x55, 0xAA];
 /// ```txt
 ///                   ┏━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ///                   ┃                         ┃
-///   Bootstrap Code  ┃                         ┃
+///   Bootstrap Code  ┃       [440 bytes]       ┃
 ///   (Boot Loader)   ┃                         ┃
 ///    [446 bytes]    ┃                         ┃
 ///                   ┃╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴┐╴╴╴╴╴╴╴╴╴┨
@@ -103,8 +103,29 @@ impl Mbr {
     boot_code::identify_loader(&self.boot_code)
   }
 
+  /// Determine if the MBR is a protective MBR.
+  ///
+  /// # Description
+  ///
+  /// For a bootable disk, a Protective MBR must be located at LBA 0 (i.e., the
+  /// first logical block) of the disk if it is using the GPT disk layout. The
+  /// Protective MBR precedes the GUID Partition Table Header to maintain
+  /// compatibility with existing tools that do not understand GPT partition
+  /// structures.
+  ///
+  /// One of the Partition Records shall be as defined in
+  /// [`MbrPartitionEntry::is_gpt_protective()`], reserving the entire space on
+  /// the disk after the Protective MBR itself for the GPT disk layout. The
+  /// remaining Partition Records shall each be set to zeros.
   pub fn is_protective_mbr(&self) -> bool {
-    false // TODO UEFI Spec
+    let mut protective_found = false;
+    self.partition_table.iter().all(|entry| {
+      if entry.is_gpt_protective() {
+        !replace(&mut protective_found, true)
+      } else {
+        entry.is_zeroed()
+      }
+    }) && protective_found
   }
 }
 
@@ -136,7 +157,7 @@ pub struct MbrPartitionEntry {
   ///
   /// Represents the location of the first sector of the partition using the
   /// legacy BIOS disk geometry addressing scheme.
-  pub start_chs: Chs,
+  pub starting_chs: Chs,
 
   /// Partition type identifier.
   ///
@@ -149,21 +170,23 @@ pub struct MbrPartitionEntry {
   ///
   /// Represents the location of the last sector of the partition using the
   /// legacy BIOS disk geometry addressing scheme.
-  pub end_chs: Chs,
+  pub ending_chs: Chs,
 
   /// Starting LBA (Logical Block Address) of the partition.
   ///
   /// Specifies the absolute sector offset of the first sector of the partition
   /// relative to the beginning of the disk.
-  pub start_lba: UnalignedLeU32,
+  pub starting_lba: UnalignedLeU32,
 
   /// Number of sectors occupied by the partition.
   ///
   /// Specifies the total number of sectors belonging to the partition,
   /// including its first and last sectors. The final sector address can be
   /// calculated as: `start_lba + lba_count - 1`.
-  pub lba_count: UnalignedLeU32,
+  pub size_in_lba: UnalignedLeU32,
 }
+
+const_assert!(size_of::<MbrPartitionEntry>() == 16);
 
 impl MbrPartitionEntry {
   /// Returns whether this partition table entry is zeroed.
@@ -189,12 +212,42 @@ impl MbrPartitionEntry {
   /// Returns the LBA of the last sector belonging to this partition.
   #[inline]
   #[must_use]
-  pub fn end_lba(&self) -> u32 {
-    (self.lba_count.get() + self.start_lba.get()).saturating_sub(1)
+  pub fn ending_lba(&self) -> u32 {
+    (self.size_in_lba.get() + self.starting_lba.get()).saturating_sub(1)
+  }
+
+  /// Check if the partition is from a protective MBR.
+  ///
+  /// # Description
+  ///
+  /// In a Protective MBR, a GPT protective partition entry reserves the disk
+  /// space occupied by the GPT layout, preventing legacy MBR-based utilities
+  /// from treating that space as available for new partitions.
+  ///
+  /// - *BootIndicator*: Set to `0x00` to indicate a non-bootable partition. If
+  ///   set to any value other than `0x00` the behavior of this flag on non-UEFI
+  ///   systems is undefined. Must be ignored by UEFI implementations.
+  ///
+  /// - *StartingCHS*: Set to `0x000200`, corresponding to the Starting LBA.
+  /// - *PartitionType*: Set to `0xEE` (i.e., GPT Protective).
+  ///
+  /// - *EndingCHS*: Set to the CHS address of the last logical block on the
+  ///   disk. Set to `0xFFFFFF` if it is not possible to represent the value in
+  ///   this field.
+  ///
+  /// - *StartingLBA*: Set to `0x00000001` (i.e., the LBA of the GPT Partition
+  ///   Header).
+  ///
+  /// - *SizeInLBA*: Set to the size of the disk minus one. Set to `0xFFFFFFFF`
+  ///   if the size of the disk is too large to be represented in this field.
+  #[must_use]
+  pub fn is_gpt_protective(&self) -> bool {
+    self.boot_indicator == 0x0
+      && self.partition_type == MBR_PARTTYPE_GPT
+      && self.starting_chs == Chs::from_values(0, 0, 2)
+      && self.starting_lba.get() == 0x1
   }
 }
-
-const_assert!(size_of::<MbrPartitionEntry>() == 16);
 
 /// MBR partition type identifier.
 ///

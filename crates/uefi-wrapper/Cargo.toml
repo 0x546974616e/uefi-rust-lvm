@@ -10,3 +10,6 @@ path = "sources/library.rs"
 [dependencies]
 uefi-wrapper-macros = { path = "./macros" }
 uefi-bindings = { workspace = true }
+
+[features]
+alloc = []

@@ -1,5 +1,9 @@
 #![cfg_attr(not(test), no_std)]
+#![allow(clippy::collapsible_if)]
 pub use uefi_wrapper_macros::efi_entry;
+
+#[cfg(feature = "alloc")]
+pub mod alloc;
 
 pub mod entry;
 pub mod globals;

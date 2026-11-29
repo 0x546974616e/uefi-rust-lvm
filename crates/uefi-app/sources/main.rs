@@ -7,6 +7,7 @@ use {
     panic::PanicInfo,
     ptr::{addr_of, addr_of_mut},
     slice,
+    sync::atomic::{AtomicBool, Ordering},
   },
   uefi_bindings::*,
   uefi_disk::mbr::*,
@@ -17,7 +18,14 @@ use {
 #[cfg_attr(test, allow(unused))]
 #[cfg_attr(not(test), panic_handler)]
 fn panic_impl(info: &PanicInfo) -> ! {
-  println!("PANIC {info}.");
+  static PANICKING: AtomicBool = AtomicBool::new(false);
+
+  // Detecting double-panic.
+  // Ordering::Relaxed if interrupts are disabled?
+  if !PANICKING.swap(true, Ordering::SeqCst) {
+    println!("PANIC {info}.");
+  }
+
   loop {
     // TODO: Stall then quit?
     core::hint::spin_loop();
@@ -161,6 +169,9 @@ fn enumerate_block_io() {
         continue;
       }
 
+      // 5.2.4 Partition Information
+      // EFI_PARTITION_INFO
+
       let buffer = &buffer[..length];
       let (p, mbr, _s) = unsafe { buffer.align_to::<Mbr>() };
       if p.is_empty() && !mbr.is_empty() {
@@ -180,14 +191,14 @@ fn enumerate_block_io() {
           // [lba_start, lba_start+lba_count−1]
           let number_of_sectors = media.LastBlock + 1;
           // EFI_ATA_PASS_THRU_PROTOCOL can provided HPC AND SPT
-          let lba_end = entry.end_lba();
+          let lba_end = entry.ending_lba();
 
           println!(
             "    LBA End: {lba_end:X}, CHS End: {:X?}",
             if number_of_sectors / (1024 * 63) == 16 {
-              entry.end_chs.to_lba(16, 63) // TMP QEMU
+              entry.ending_chs.to_lba(16, 63) // TMP QEMU
             } else {
-              entry.end_chs.to_standard_lba()
+              entry.ending_chs.to_standard_lba()
             },
           );
         }
