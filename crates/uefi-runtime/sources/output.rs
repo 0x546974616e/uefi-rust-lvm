@@ -1,6 +1,8 @@
 use {
-  core::fmt,
-  uefi_bindings::{CHAR16, EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL},
+  ::core::fmt,
+  uefi_bindings::{
+    protocols::text_output::EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL, types::CHAR16,
+  },
 };
 
 /// Maximum Unicode code point in the Basic Multilingual Plane (BMP).

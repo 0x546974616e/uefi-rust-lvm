@@ -1,5 +1,10 @@
-use crate::{
-  EFI_EVENT, EFI_GUID, EFI_HANDLE, EFI_STATUS, EFI_TABLE_HEADER, UINTN, VOID,
+use {
+  super::header::EFI_TABLE_HEADER,
+  crate::{
+    guid::EFI_GUID,
+    status::EFI_STATUS,
+    types::{EFI_EVENT, EFI_HANDLE, UINTN, VOID},
+  },
 };
 
 uefi_function! {

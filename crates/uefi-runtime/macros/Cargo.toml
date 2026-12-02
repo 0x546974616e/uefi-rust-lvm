@@ -1,9 +1,9 @@
 [package]
-name = "uefi-wrapper-macros"
+name = "uefi-runtime-macros"
 version = "0.1.0"
 edition = "2024"
 
 [lib]
 path = "library.rs"
-name = "uefi_wrapper_macros"
+name = "uefi_runtime_macros"
 proc-macro = true

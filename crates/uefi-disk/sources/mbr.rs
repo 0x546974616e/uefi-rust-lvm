@@ -2,11 +2,19 @@ use {
   crate::{
     boot_code::{self, BootCodeId},
     chs::Chs,
-    const_assert,
     primitive::UnalignedLeU32,
   },
   core::{fmt, mem::replace},
+  uefi_utils::{IsZeroed, c_enum, const_assert},
 };
+
+c_enum! {
+  #format("0x{:02X}")
+  pub enum BootIndicator = u8 {
+    BOOT_INACTIVE = 0x00,
+    BOOT_ACTIVE = 0x80,
+  }
+}
 
 /// MBR boot signature (magic number).
 ///
@@ -33,8 +41,8 @@ pub const MBR_MAGIC_BOOT_SIGNATURE: [u8; 2] = [0x55, 0xAA];
 /// ```txt
 ///                   ┏━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ///                   ┃                         ┃
-///   Bootstrap Code  ┃       [440 bytes]       ┃
-///   (Boot Loader)   ┃                         ┃
+///   Bootstrap Code  ┃                         ┃
+///   (Boot Loader)   ┃       [440 bytes]       ┃
 ///    [446 bytes]    ┃                         ┃
 ///                   ┃╴╴╴╴╴╴╴╴╴╴╴╴╴╴╴┐╴╴╴╴╴╴╴╴╴┨
 ///                   ┃ Signature [4] ╎ RFU [2] ┃
@@ -111,13 +119,22 @@ impl Mbr {
   /// first logical block) of the disk if it is using the GPT disk layout. The
   /// Protective MBR precedes the GUID Partition Table Header to maintain
   /// compatibility with existing tools that do not understand GPT partition
-  /// structures.
+  /// structures. The Protective MBR shall be defined as follows:
+  ///
+  /// - *BootCode*: Unused by UEFI systems. May be set to zero.
+  /// - *DiskSignature*: Unused. Set to zero.
+  /// - *Reserved*: Unused. Set to zero.
+  /// - *Signature*: Set to [`0x55`, `0xAA`].
   ///
   /// One of the Partition Records shall be as defined in
   /// [`MbrPartitionEntry::is_gpt_protective()`], reserving the entire space on
   /// the disk after the Protective MBR itself for the GPT disk layout. The
   /// remaining Partition Records shall each be set to zeros.
   pub fn is_protective_mbr(&self) -> bool {
+    if !self.disk_signature.is_zeroed() || !self.reserved.is_zeroed() {
+      return false;
+    }
+
     let mut protective_found = false;
     self.partition_table.iter().all(|entry| {
       if entry.is_gpt_protective() {
@@ -151,7 +168,7 @@ pub struct MbrPartitionEntry {
   /// Other values are invalid according to the MBR specification. Only one
   /// primary partition should normally be marked active when using a
   /// conventional MBR boot process.
-  pub boot_indicator: u8,
+  pub boot_indicator: BootIndicator,
 
   /// Starting partition address in CHS (Cylinder-Head-Sector) format.
   ///
@@ -212,7 +229,7 @@ impl MbrPartitionEntry {
   /// Returns the LBA of the last sector belonging to this partition.
   #[inline]
   #[must_use]
-  pub fn ending_lba(&self) -> u32 {
+  pub const fn ending_lba(&self) -> u32 {
     (self.size_in_lba.get() + self.starting_lba.get()).saturating_sub(1)
   }
 
@@ -242,7 +259,7 @@ impl MbrPartitionEntry {
   ///   if the size of the disk is too large to be represented in this field.
   #[must_use]
   pub fn is_gpt_protective(&self) -> bool {
-    self.boot_indicator == 0x0
+    self.boot_indicator == BOOT_INACTIVE
       && self.partition_type == MBR_PARTTYPE_GPT
       && self.starting_chs == Chs::from_values(0, 0, 2)
       && self.starting_lba.get() == 0x1
@@ -309,12 +326,12 @@ macro_rules! partition_type {
       /// );
       /// ```
       fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let (variant, reason) = match self.0 {
+        let (variant, description) = match self.0 {
           $(x if x == $VARIANT_NAME.0 => (stringify!($VARIANT_NAME),
             concat!($VARIANT_DOCUMENTION).trim_ascii_start()),)*
           value => return write!(f, "PartitionType({value})"),
         };
-        write!(f, "{reason} ({variant})")
+        write!(f, "{description} ({variant})")
       }
     }
   };

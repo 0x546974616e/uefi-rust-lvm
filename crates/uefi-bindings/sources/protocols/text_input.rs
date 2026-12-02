@@ -1,4 +1,7 @@
-use crate::{BOOLEAN, EFI_EVENT, EFI_INPUT_KEY, EFI_STATUS};
+use crate::{
+  status::EFI_STATUS,
+  types::{BOOLEAN, EFI_EVENT, EFI_INPUT_KEY},
+};
 
 uefi_function! {
   #[version(2.11, "12.3.2")]

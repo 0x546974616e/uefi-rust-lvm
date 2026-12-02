@@ -6,3 +6,6 @@ edition = "2024"
 [lib]
 name = "uefi_disk"
 path = "sources/library.rs"
+
+[dependencies]
+uefi-utils = { workspace = true }

@@ -1,4 +1,4 @@
-use crate::{UINT32, UINT64};
+use crate::types::{UINT32, UINT64};
 
 uefi_struct! {
   #[version(2.11, "4.2.1")]

@@ -9,10 +9,25 @@ use {
     slice,
     sync::atomic::{AtomicBool, Ordering},
   },
-  uefi_bindings::*,
+  uefi_bindings::{
+    guid::{
+      EFI_BLOCK_IO_PROTOCOL_GUID, EFI_DEVICE_PATH_PROTOCOL_GUID,
+      EFI_DEVICE_PATH_TO_TEXT_PROTOCOL_GUID,
+      EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL_GUID,
+    },
+    protocols::{
+      block_io::EFI_BLOCK_IO_PROTOCOL,
+      device_path::{
+        EFI_DEVICE_PATH_PROTOCOL, EFI_DEVICE_PATH_TO_TEXT_PROTOCOL,
+      },
+      text_output::EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL,
+    },
+    status::EFI_INCOMPATIBLE_VERSION,
+    tables::{boot::EFI_LOCATE_SEARCH_TYPE, runtime::EFI_RESET_TYPE},
+    types::EFI_INPUT_KEY,
+  },
   uefi_disk::mbr::*,
-  uefi_string::L,
-  uefi_wrapper::{efi_entry, prelude::*},
+  uefi_runtime::prelude::*,
 };
 
 #[cfg_attr(test, allow(unused))]
@@ -173,6 +188,7 @@ fn enumerate_block_io() {
       // EFI_PARTITION_INFO
 
       let buffer = &buffer[..length];
+      uefi_utils::hexdump(&buffer);
       let (p, mbr, _s) = unsafe { buffer.align_to::<Mbr>() };
       if p.is_empty() && !mbr.is_empty() {
         let mbr = &mbr[0];

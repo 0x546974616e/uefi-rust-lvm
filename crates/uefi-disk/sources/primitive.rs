@@ -1,4 +1,4 @@
-use {crate::const_assert, core::fmt};
+use {core::fmt, uefi_utils::const_assert};
 
 /// A 32-bit unsigned integer stored as four bytes in little-endian order.
 ///
@@ -26,7 +26,7 @@ const_assert!(align_of::<UnalignedLeU32>() == 1);
 impl UnalignedLeU32 {
   #[inline]
   #[must_use]
-  pub fn get(self) -> u32 {
+  pub const fn get(self) -> u32 {
     u32::from_le_bytes(self.0)
   }
 }

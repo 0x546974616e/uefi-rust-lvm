@@ -7,28 +7,34 @@
 #[macro_use]
 mod macros;
 
-mod guid;
-mod status;
-mod types;
+pub mod guid;
+pub mod status;
+pub mod types;
 
-mod tables {
+pub mod tables {
   pub mod boot;
   pub mod header;
   pub mod runtime;
   pub mod system;
 }
 
-mod protocols {
+pub mod protocols {
   pub mod block_io;
   pub mod device_path;
   pub mod text_input;
   pub mod text_output;
 }
 
-pub use {
-  guid::*,
-  protocols::{block_io::*, device_path::*, text_input::*, text_output::*},
-  status::*,
-  tables::{boot::*, header::*, runtime::*, system::*},
-  types::*,
-};
+pub mod prelude {
+  pub use crate::{
+    guid::EFI_GUID,
+    status::{EFI_STATUS, EFI_SUCCESS},
+    tables::{
+      boot::EFI_BOOT_SERVICES, runtime::EFI_RUNTIME_SERVICES,
+      system::EFI_SYSTEM_TABLE,
+    },
+    types::{
+      BOOLEAN, EFI_EVENT, EFI_HANDLE, INT32, NULL, UINT32, UINT64, UINTN, VOID,
+    },
+  };
+}

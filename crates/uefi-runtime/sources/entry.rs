@@ -1,7 +1,8 @@
 use {
   crate::globals::{set_boot_services, set_runtime_services, set_system_table},
   uefi_bindings::{
-    EFI_HANDLE, EFI_INVALID_PARAMETER, EFI_STATUS, EFI_SYSTEM_TABLE,
+    prelude::{EFI_HANDLE, EFI_SYSTEM_TABLE},
+    status::{EFI_INVALID_PARAMETER, EFI_STATUS},
   },
 };
 
@@ -21,7 +22,7 @@ use {
 /// # Example
 ///
 /// ```rust
-/// # use uefi_wrapper::efi_entry;
+/// # use uefi_runtime::efi_entry;
 /// # use uefi_bindings::{EFI_STATUS, EFI_SUCCESS};
 /// #[efi_entry]
 /// fn my_entry_point() -> EFI_STATUS {
@@ -36,9 +37,9 @@ macro_rules! efi_main {
     #[doc(hidden)]
     #[unsafe(export_name = "efi_main")]
     pub unsafe extern "efiapi" fn efi_main(
-      handle: ::uefi_bindings::EFI_HANDLE,
-      system_table: *const ::uefi_bindings::EFI_SYSTEM_TABLE,
-    ) -> EFI_STATUS {
+      handle: ::uefi_bindings::types::EFI_HANDLE,
+      system_table: *const ::uefi_bindings::prelude::EFI_SYSTEM_TABLE,
+    ) -> ::uefi_bindings::status::EFI_STATUS {
       fn $FUNCTION_NAME() -> $RETURN_TYPE {
         unsafe { $($FUNCTION_BODY)* }
       }

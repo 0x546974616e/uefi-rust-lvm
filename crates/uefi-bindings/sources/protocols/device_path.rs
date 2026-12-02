@@ -1,4 +1,4 @@
-use crate::{BOOLEAN, CHAR16, VOID};
+use crate::types::{BOOLEAN, CHAR16, VOID};
 
 /// Device path protocol.
 ///

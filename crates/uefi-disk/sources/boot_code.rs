@@ -1,4 +1,4 @@
-use crate::utils::concat_bytes;
+use uefi_utils::concat_bytes;
 
 /// Windows™ entry stub shared by XP, Vista and 7+.
 ///

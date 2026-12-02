@@ -1,0 +1,15 @@
+[package]
+name = "uefi-utils"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "uefi_utils"
+path = "sources/library.rs"
+
+[dependencies]
+uefi-runtime = { workspace = true, optional = true }
+
+[features]
+default = []
+runtime = [ "dep:uefi-runtime" ]

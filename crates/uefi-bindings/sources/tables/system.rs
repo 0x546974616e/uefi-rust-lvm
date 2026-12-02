@@ -1,7 +1,15 @@
-use crate::{
-  CHAR16, EFI_BOOT_SERVICES, EFI_RUNTIME_SERVICES,
-  EFI_SIMPLE_TEXT_INPUT_PROTOCOL, EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL,
-  EFI_TABLE_HEADER,
+use {
+  super::{
+    boot::EFI_BOOT_SERVICES, header::EFI_TABLE_HEADER,
+    runtime::EFI_RUNTIME_SERVICES,
+  },
+  crate::{
+    protocols::{
+      text_input::EFI_SIMPLE_TEXT_INPUT_PROTOCOL,
+      text_output::EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL,
+    },
+    types::CHAR16,
+  },
 };
 
 uefi_struct! {

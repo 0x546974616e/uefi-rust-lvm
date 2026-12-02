@@ -8,8 +8,8 @@ version = "0.1.0"
 dependencies = [
  "uefi-bindings",
  "uefi-disk",
- "uefi-string",
- "uefi-wrapper",
+ "uefi-runtime",
+ "uefi-utils",
 ]
 
 [[package]]
@@ -19,23 +19,29 @@ version = "0.1.0"
 [[package]]
 name = "uefi-disk"
 version = "0.1.0"
+dependencies = [
+ "uefi-utils",
+]
 
 [[package]]
 name = "uefi-runner"
 version = "0.1.0"
 
 [[package]]
-name = "uefi-string"
-version = "0.1.0"
-
-[[package]]
-name = "uefi-wrapper"
+name = "uefi-runtime"
 version = "0.1.0"
 dependencies = [
  "uefi-bindings",
- "uefi-wrapper-macros",
+ "uefi-runtime-macros",
 ]
 
 [[package]]
-name = "uefi-wrapper-macros"
+name = "uefi-runtime-macros"
 version = "0.1.0"
+
+[[package]]
+name = "uefi-utils"
+version = "0.1.0"
+dependencies = [
+ "uefi-runtime",
+]

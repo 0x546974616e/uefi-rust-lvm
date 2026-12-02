@@ -9,10 +9,10 @@ path = "sources/main.rs"
 required-features = [ "uefi" ]
 
 [dependencies]
+uefi-runtime = { workspace = true }
 uefi-bindings = { workspace = true }
+uefi-utils = { workspace = true, features = [ "runtime" ] }
 uefi-disk = { workspace = true }
-uefi-string = { workspace = true }
-uefi-wrapper = { workspace = true }
 
 [features]
 uefi = []

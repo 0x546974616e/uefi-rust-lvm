@@ -1,4 +1,10 @@
-use crate::{EFI_STATUS, EFI_TABLE_HEADER, UINTN, VOID};
+use {
+  super::header::EFI_TABLE_HEADER,
+  crate::{
+    status::EFI_STATUS,
+    types::{UINTN, VOID},
+  },
+};
 
 uefi_enum! {
   #[version(2.11, "8.5.1.1")]

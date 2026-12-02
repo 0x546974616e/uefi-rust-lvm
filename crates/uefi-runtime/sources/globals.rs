@@ -1,6 +1,8 @@
 use {
-  core::sync::atomic::{AtomicPtr, Ordering},
-  uefi_bindings::{EFI_BOOT_SERVICES, EFI_RUNTIME_SERVICES, EFI_SYSTEM_TABLE},
+  ::core::sync::atomic::{AtomicPtr, Ordering},
+  uefi_bindings::prelude::{
+    EFI_BOOT_SERVICES, EFI_RUNTIME_SERVICES, EFI_SYSTEM_TABLE,
+  },
 };
 
 /// Global *System Table* pointer.

@@ -1,14 +1,14 @@
 [package]
-name = "uefi-wrapper"
+name = "uefi-runtime"
 version = "0.1.0"
 edition = "2024"
 
 [lib]
-name = "uefi_wrapper"
+name = "uefi_runtime"
 path = "sources/library.rs"
 
 [dependencies]
-uefi-wrapper-macros = { path = "./macros" }
+uefi-runtime-macros = { path = "./macros" }
 uefi-bindings = { workspace = true }
 
 [features]

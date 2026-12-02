@@ -1,4 +1,7 @@
-use crate::{BOOLEAN, CHAR16, EFI_STATUS, INT32};
+use crate::{
+  status::EFI_STATUS,
+  types::{BOOLEAN, CHAR16, INT32},
+};
 
 uefi_struct! {
   #[version(2.11, "12.4.1")]

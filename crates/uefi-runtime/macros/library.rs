@@ -6,7 +6,7 @@ pub fn efi_entry(arguments: TokenStream, input: TokenStream) -> TokenStream {
     panic!("Entry attribute accepts no arguments");
   }
 
-  let invoke: TokenStream = "::uefi_wrapper::efi_main!".parse().unwrap();
+  let invoke: TokenStream = "::uefi_runtime::efi_main!".parse().unwrap();
   let arguments = TokenTree::Group(Group::new(Delimiter::Brace, input));
   invoke.into_iter().chain(Some(arguments)).collect()
 }

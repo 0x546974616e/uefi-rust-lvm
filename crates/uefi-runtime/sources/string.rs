@@ -1,7 +1,37 @@
 //! Unicode utilities.
 //!
 //! [`str::encode_utf16()`] and [`str::chars()`] are not `const` (yet?).
-use core::{error, fmt};
+use ::core::{error, fmt};
+
+/// Converts a string literal into a null-terminated UTF-16 string at compile
+/// time.
+///
+/// # Example
+///
+/// ```rust
+/// # use uefi_runtime::L;
+/// # use core::slice::from_raw_parts;
+/// let wide_ptr: *const u16 = L!("Hi");
+/// let expected = [0x48u16, 0x69u16, 0u16];
+/// assert_eq!(unsafe { from_raw_parts(wide_ptr, 3) }, expected)
+/// ```
+#[macro_export]
+macro_rules! L {
+  ($STRING:literal) => {{
+    const INPUT: &[u8] = $STRING.as_bytes();
+    const OUTPUT_LENGTH: usize =
+      $crate::string::utf16_length_or_panic(INPUT) + 1;
+    const OUTPUT: &[u16; OUTPUT_LENGTH] = {
+      let mut output = [0u16; OUTPUT_LENGTH];
+      $crate::string::convert_utf8_to_utf16_or_panic(INPUT, {
+        let coercion_workaround: &mut [u16] = &mut output;
+        coercion_workaround
+      });
+      &{ output }
+    };
+    OUTPUT.as_ptr()
+  }};
+}
 
 pub type Utf8Result<T> = Result<T, Utf8Error>;
 
@@ -35,7 +65,7 @@ impl fmt::Display for Utf8Error {
 /// # Example
 ///
 /// ```rust
-/// # use uefi_string::decode_utf8_char;
+/// # use uefi_runtime::string::decode_utf8_char;
 /// assert_eq!(decode_utf8_char("😀".as_bytes(), 0), Ok('😀'));
 /// ```
 pub const fn decode_utf8_char(
@@ -213,7 +243,7 @@ pub const fn decode_utf8_char(
 /// # Example
 ///
 /// ```rust,should_panic
-/// # use uefi_string::decode_utf8_char_or_panic;
+/// # use uefi_runtime::string::decode_utf8_char_or_panic;
 /// decode_utf8_char_or_panic(&[0xFF], 0);
 /// ```
 #[track_caller]
@@ -254,7 +284,7 @@ pub const fn decode_utf8_char_or_panic(bytes: &[u8], position: usize) -> char {
 /// # Examples
 ///
 /// ```rust
-/// # use uefi_string::utf16_length_or_panic;
+/// # use uefi_runtime::string::utf16_length_or_panic;
 /// assert_eq!(utf16_length_or_panic("Hello".as_bytes()), 5);
 /// assert_eq!(utf16_length_or_panic("😀".as_bytes()), 2);
 /// assert_eq!(utf16_length_or_panic("".as_bytes()), 0);
@@ -288,7 +318,7 @@ pub const fn utf16_length_or_panic(bytes: &[u8]) -> usize {
 /// # Example
 ///
 /// ```rust
-/// # use uefi_string::*;
+/// # use uefi_runtime::string::*;
 /// let input = "😀".as_bytes();
 /// let mut output = [0u16; 2];
 ///
