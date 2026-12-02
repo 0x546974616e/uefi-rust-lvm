@@ -9,9 +9,15 @@ use {
 };
 
 c_enum! {
+  /// Indicates whether a partition is bootable.
+  ///
+  /// According to the MBR specification, `0x00` means inactive (not bootable)
+  /// and `0x80` means active (bootable); any other value is invalid.
   #format("0x{:02X}")
   pub enum BootIndicator = u8 {
+    /// Partition is not bootable.
     BOOT_INACTIVE = 0x00,
+    /// Partition is bootable.
     BOOT_ACTIVE = 0x80,
   }
 }

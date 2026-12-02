@@ -43,7 +43,7 @@ fn panic_impl(info: &PanicInfo) -> ! {
 
   loop {
     // TODO: Stall then quit?
-    core::hint::spin_loop();
+    ::core::hint::spin_loop();
   }
 }
 

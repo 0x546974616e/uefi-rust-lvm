@@ -34,11 +34,11 @@ macro_rules! eprintln {
   }};
 }
 
-pub fn _print(arguments: core::fmt::Arguments<'_>, newline: bool) {
+pub fn _print(arguments: ::core::fmt::Arguments<'_>, newline: bool) {
   print(|table| table.ConOut, arguments, newline);
 }
 
-pub fn _eprint(arguments: core::fmt::Arguments<'_>, newline: bool) {
+pub fn _eprint(arguments: ::core::fmt::Arguments<'_>, newline: bool) {
   print(|table| table.StdErr, arguments, newline);
 }
 
@@ -50,7 +50,7 @@ fn print(
   // NOTE: core::format_args_nl!() is unstable.
   newline: bool,
 ) {
-  use core::fmt::Write;
+  use ::core::fmt::Write;
   let pointer = SYSTEM_TABLE.load(Ordering::Acquire);
   if let Some(system_table) = unsafe { pointer.as_ref() } {
     if let Some(console) = unsafe { output_protocol(system_table).as_ref() } {

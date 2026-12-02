@@ -23,7 +23,7 @@ use {
 ///
 /// ```rust
 /// # use uefi_runtime::efi_entry;
-/// # use uefi_bindings::{EFI_STATUS, EFI_SUCCESS};
+/// # use uefi_bindings::status::{EFI_STATUS, EFI_SUCCESS};
 /// #[efi_entry]
 /// fn my_entry_point() -> EFI_STATUS {
 ///   EFI_SUCCESS
