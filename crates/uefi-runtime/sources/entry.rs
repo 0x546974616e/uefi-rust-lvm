@@ -1,8 +1,9 @@
 use {
   crate::globals::{set_boot_services, set_runtime_services, set_system_table},
   uefi_bindings::{
-    prelude::{EFI_HANDLE, EFI_SYSTEM_TABLE},
     status::{EFI_INVALID_PARAMETER, EFI_STATUS},
+    tables::system::EFI_SYSTEM_TABLE,
+    types::EFI_HANDLE,
   },
 };
 
@@ -31,20 +32,26 @@ use {
 /// ```
 #[macro_export]
 macro_rules! efi_main {
-  ($VISIBILITY:vis $(unsafe)? fn $FUNCTION_NAME:ident()
-    -> $RETURN_TYPE:ty { $($FUNCTION_BODY:tt)* }
+  ($VISIBILITY:vis $(unsafe)?
+    fn $FUNCTION_NAME:ident() -> $RETURN_TYPE:ty {
+      $($FUNCTION_BODY:tt)*
+    }
   ) => {
     #[doc(hidden)]
     #[unsafe(export_name = "efi_main")]
     pub unsafe extern "efiapi" fn efi_main(
       handle: ::uefi_bindings::types::EFI_HANDLE,
-      system_table: *const ::uefi_bindings::prelude::EFI_SYSTEM_TABLE,
+      system_table: *const ::uefi_bindings::tables::system::EFI_SYSTEM_TABLE,
     ) -> ::uefi_bindings::status::EFI_STATUS {
-      fn $FUNCTION_NAME() -> $RETURN_TYPE {
-        unsafe { $($FUNCTION_BODY)* }
+      unsafe fn $FUNCTION_NAME() -> $RETURN_TYPE {
+        $($FUNCTION_BODY)*
       }
 
-      $crate::entry::_impl_efi_main(handle, system_table, $FUNCTION_NAME)
+      unsafe {
+        $crate::entry::_impl_efi_main(
+          handle, system_table, $FUNCTION_NAME
+        )
+      }
     }
   };
 }
@@ -71,7 +78,7 @@ macro_rules! efi_main {
 pub unsafe fn _impl_efi_main(
   _handle: EFI_HANDLE,
   system_table: *const EFI_SYSTEM_TABLE,
-  main: impl Fn() -> EFI_STATUS,
+  main: unsafe fn() -> EFI_STATUS,
 ) -> EFI_STATUS {
   let Some(system_table) = (unsafe { system_table.as_ref() }) else {
     return EFI_INVALID_PARAMETER;
@@ -91,7 +98,6 @@ pub unsafe fn _impl_efi_main(
     set_system_table(system_table);
     set_runtime_services(runtime_services);
     set_boot_services(boot_services);
-  };
-
-  main()
+    main()
+  }
 }

@@ -28,9 +28,4 @@ macro_rules! impl_zeroed {
   }
 }
 
-#[allow(unused)]
-pub fn is_zeroed<T: IsZeroed>(value: &T) -> bool {
-  *value == unsafe { core::mem::zeroed() }
-}
-
 impl_zeroed!(u8, u16, u32, u64);

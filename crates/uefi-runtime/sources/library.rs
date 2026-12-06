@@ -5,19 +5,27 @@ pub use uefi_runtime_macros::efi_entry;
 #[cfg(feature = "alloc")]
 pub mod alloc;
 
+#[global_allocator]
+#[cfg(all(feature = "alloc", any(target_os = "uefi", clippy)))]
+static GLOBAL: alloc::GlobalAllocator = alloc::GlobalAllocator::new(
+  uefi_bindings::tables::boot::EFI_MEMORY_TYPE::EfiBootServicesData,
+);
+
 pub mod entry;
 pub mod globals;
 pub mod output;
 pub mod print;
 pub mod string;
 
+#[cfg(feature = "prelude")]
 pub mod prelude {
   pub use {
     crate::{
-      L, efi_entry, eprint, eprintln,
+      L, eprint, eprintln,
       globals::{get_boot_services, get_runtime_services, get_system_table},
       print, println,
     },
     uefi_bindings::prelude::*,
+    uefi_runtime_macros::efi_entry,
   };
 }

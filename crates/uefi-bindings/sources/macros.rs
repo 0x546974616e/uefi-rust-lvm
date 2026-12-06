@@ -119,7 +119,7 @@ macro_rules! uefi_enum {
 /// # Example
 ///
 /// ```rust,no_run
-/// # use uefi_bindings::{prelude::{BOOLEAN, EFI_STATUS}, uefi_function};
+/// # use uefi_bindings::{types::BOOLEAN, status::EFI_STATUS, uefi_function};
 /// uefi_function! {
 ///   #[version(2026.10)]
 ///   /// An example of EFI function.

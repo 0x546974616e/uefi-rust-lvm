@@ -30,6 +30,9 @@ use {
   uefi_runtime::prelude::*,
 };
 
+extern crate alloc;
+use alloc::vec::Vec;
+
 #[cfg_attr(test, allow(unused))]
 #[cfg_attr(not(test), panic_handler)]
 fn panic_impl(info: &PanicInfo) -> ! {
@@ -74,6 +77,7 @@ fn enumerate_block_io() {
   };
 
   if status.is_success() {
+    let mut test_vector = Vec::<u32>::new();
     let handles = unsafe { slice::from_raw_parts(handle_buffer, handle_count) };
     for handle in handles {
       let mut block_io: *const EFI_BLOCK_IO_PROTOCOL = NULL();
@@ -188,7 +192,7 @@ fn enumerate_block_io() {
       // EFI_PARTITION_INFO
 
       let buffer = &buffer[..length];
-      uefi_utils::hexdump(&buffer);
+      // uefi_utils::hexdump(&buffer);
       let (p, mbr, _s) = unsafe { buffer.align_to::<Mbr>() };
       if p.is_empty() && !mbr.is_empty() {
         let mbr = &mbr[0];
@@ -208,6 +212,7 @@ fn enumerate_block_io() {
           let number_of_sectors = media.LastBlock + 1;
           // EFI_ATA_PASS_THRU_PROTOCOL can provided HPC AND SPT
           let lba_end = entry.ending_lba();
+          test_vector.push(entry.starting_lba.get());
 
           println!(
             "    LBA End: {lba_end:X}, CHS End: {:X?}",
@@ -222,6 +227,8 @@ fn enumerate_block_io() {
         println!("{:02X?}", buffer);
       }
     }
+
+    println!("{test_vector:X?}");
   }
 }
 
@@ -239,20 +246,21 @@ unsafe fn efi_main2() -> EFI_STATUS {
   println!("{system_table:#X?}");
   // EFI_ACCESS_DENIED.unwrap();
 
-  let mut HandleCount = 0usize;
-  let mut HandleBuffer: *const EFI_HANDLE = NULL();
+  let mut handle_count = 0usize;
+  let mut handle_buffer: *const EFI_HANDLE = NULL();
   let status = unsafe {
     boot_services.LocateHandleBuffer(
       EFI_LOCATE_SEARCH_TYPE::ByProtocol,
       &EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL_GUID,
       NULL(),
-      &mut HandleCount,
-      &mut HandleBuffer,
+      &mut handle_count,
+      &mut handle_buffer,
     )
   };
 
   if status.is_success() {
-    for handle in unsafe { slice::from_raw_parts(HandleBuffer, HandleCount) } {
+    let handles = unsafe { slice::from_raw_parts(handle_buffer, handle_count) };
+    for handle in handles {
       let mut text_out: *const EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL = NULL();
 
       // ⚠️ WARNING:
@@ -275,7 +283,7 @@ unsafe fn efi_main2() -> EFI_STATUS {
       }
     }
 
-    unsafe { boot_services.FreePool(HandleBuffer.cast()) }.unwrap();
+    unsafe { boot_services.FreePool(handle_buffer.cast()) }.unwrap();
   }
 
   enumerate_block_io();

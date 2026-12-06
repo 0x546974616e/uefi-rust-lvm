@@ -33,6 +33,7 @@ version = "0.1.0"
 dependencies = [
  "uefi-bindings",
  "uefi-runtime-macros",
+ "uefi-utils",
 ]
 
 [[package]]
@@ -42,6 +43,3 @@ version = "0.1.0"
 [[package]]
 name = "uefi-utils"
 version = "0.1.0"
-dependencies = [
- "uefi-runtime",
-]

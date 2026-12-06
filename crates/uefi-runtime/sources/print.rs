@@ -44,7 +44,7 @@ pub fn _eprint(arguments: ::core::fmt::Arguments<'_>, newline: bool) {
 
 fn print(
   output_protocol: impl FnOnce(
-    &uefi_bindings::prelude::EFI_SYSTEM_TABLE,
+    &uefi_bindings::tables::system::EFI_SYSTEM_TABLE,
   ) -> *const EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL,
   arguments: core::fmt::Arguments<'_>,
   // NOTE: core::format_args_nl!() is unstable.

@@ -1,0 +1,13 @@
+{
+  "file_types": {
+    "JSONC": [ "code-workspace" ],
+  },
+  "lsp": {
+    "rust-analyzer": {
+      "initialization_options": {
+        "cargo": { "features": [ "alloc", "uefi" ] },
+        "rustfmt": { "extraArgs": [ "+nightly" ] }
+      }
+    }
+  }
+}

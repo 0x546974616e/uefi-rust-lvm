@@ -6,3 +6,6 @@ edition = "2024"
 [lib]
 name = "uefi_bindings"
 path = "sources/library.rs"
+
+[features]
+prelude = []

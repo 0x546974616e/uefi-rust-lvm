@@ -64,6 +64,144 @@ uefi_function! {
   ) -> EFI_STATUS;
 }
 
+uefi_enum! {
+  #[version(2.11, "7.2.1")]
+  /// Enumeration of memory types introduced in UEFI.
+  ///
+  /// # See
+  ///
+  /// - [Memory Type Usage before `ExitBootServices()`][before]
+  /// - [Memory Type Usage after `ExitBootServices()`][after]
+  ///
+  /// [before]: https://uefi.org/specs/UEFI/2.11/07_Services_Boot_Services.html#memory-type-usage-before-exitbootservices
+  /// [after]: https://uefi.org/specs/UEFI/2.11/07_Services_Boot_Services.html#memory-type-usage-after-exitbootservices
+  pub enum EFI_MEMORY_TYPE {
+    /// Not used.
+    EfiReservedMemoryType = 0,
+
+    /// The code portions of a loaded application.
+    /// (Note that UEFI OS loaders are UEFI applications.)
+    EfiLoaderCode = 1,
+
+    /// The data portions of a loaded application and the default data
+    /// allocation type used by an application to allocate pool memory.
+    EfiLoaderData = 2,
+
+    /// The code portions of a loaded Boot Services Driver.
+    EfiBootServicesCode = 3,
+
+    /// The data portions of a loaded Boot Serves Driver, and the default data
+    /// allocation type used by a Boot Services Driver to allocate pool memory.
+    EfiBootServicesData = 4,
+
+    /// The code portions of a loaded Runtime Services Driver.
+    EfiRuntimeServicesCode = 5,
+
+    /// The data portions of a loaded Runtime Services Driver and the default
+    /// data allocation type used by a Runtime Services Driver to allocate pool
+    /// memory.
+    EfiRuntimeServicesData = 6,
+
+    /// Free (unallocated) memory.
+    EfiConventionalMemory = 7,
+
+    /// Memory in which errors have been detected.
+    EfiUnusableMemory = 8,
+
+    /// Memory that holds the ACPI tables.
+    EfiACPIReclaimMemory = 9,
+
+    /// Address space reserved for use by the firmware.
+    EfiACPIMemoryNVS = 10,
+
+    /// Used by system firmware to request that a memory-mapped IO region be
+    /// mapped by the OS to a virtual address so it can be accessed by EFI
+    /// runtime services.
+    EfiMemoryMappedIO = 11,
+
+    /// System memory-mapped IO region that is used to translate memory cycles
+    /// to IO cycles by the processor.
+    EfiMemoryMappedIOPortSpace = 12,
+
+    /// Address space reserved by the firmware for code that is part of the
+    /// processor.
+    EfiPalCode = 13,
+
+    /// A memory region that operates as `EfiConventionalMemory`. However it
+    /// happens to also support byte-addressable non-volatility.
+    EfiPersistentMemory = 14,
+
+    /// A memory region that describes system memory that has not been accepted
+    /// by a corresponding call to the underlying isolation architecture.
+    ///
+    /// A memory region that represents unaccepted memory, that must be accepted
+    /// by the boot target before it can be used. Unless otherwise noted, all
+    /// other EFI memory types are accepted. For platforms that support
+    /// unaccepted memory, all unaccepted valid memory will be reported as
+    /// unaccepted in the mem- ory map. Unreported physical address ranges must
+    /// be treated as not-present memory.
+    EfiUnacceptedMemoryType = 15,
+
+    EfiMaxMemoryType = 16,
+
+    /// Values in the range `0x70000000`..`0x7FFFFFFF` are reserved for OEM use.
+    MEMORY_TYPE_OEM_RESERVED_MIN = 0x70000000,
+
+    /// Values in the range `0x70000000`..`0x7FFFFFFF` are reserved for OEM use.
+    MEMORY_TYPE_OEM_RESERVED_MAX = 0x7FFFFFFF,
+
+    /// Values in the range `0x80000000`..`0xFFFFFFFF` are reserved for use by
+    /// UEFI OS loaders that are provided by operating system vendors.
+    MEMORY_TYPE_OS_RESERVED_MIN = 0x80000000,
+
+    /// Values in the range `0x80000000`..`0xFFFFFFFF` are reserved for use by
+    /// UEFI OS loaders that are provided by operating system vendors.
+    MEMORY_TYPE_OS_RESERVED_MAX = 0xFFFFFFFF,
+  }
+}
+
+uefi_function! {
+  #[version(2.11, "7.2.4")]
+  /// Allocates pool memory.
+  ///
+  /// # Parameters
+  ///
+  /// * `PoolType` - The type of pool to allocate.
+  /// * `Size`     - The number of bytes to allocate from the pool.
+  /// * `Buffer`   - A pointer to a pointer to the allocated buffer if the call
+  ///                succeeds; undefined otherwise.
+  ///
+  /// # Note
+  ///
+  /// UEFI applications and UEFI drivers must not allocate memory of type
+  /// `EfiReservedMemoryType`.
+  ///
+  /// # Description
+  ///
+  /// The `AllocatePool()` function allocates a memory region of `Size` bytes
+  /// from memory of type `PoolType` and returns the address of the allocated
+  /// memory in the location referenced by `Buffer`. This function allocates
+  /// pages from `EfiConventionalMemory` as needed to grow the requested pool
+  /// type. All allocations are eight-byte aligned.
+  ///
+  /// The allocated pool memory is returned to the available pool with the
+  /// [`EFI_BOOT_SERVICES::FreePool()`] function.
+  ///
+  /// # Errors
+  ///
+  /// - `EFI_SUCCESS`           - The requested number of bytes was allocated.
+  /// - `EFI_OUT_OF_RESOURCES`  - The pool requested could not be allocated.
+  /// - `EFI_INVALID_PARAMETER` - `PoolType` is in the range [`EfiMaxMemoryType`,
+  ///                             `0x6FFFFFFF`].
+  /// - `EFI_INVALID_PARAMETER` - `PoolType` is `EfiPersistentMemory`.
+  /// - `EFI_INVALID_PARAMETER` - `Buffer` is `NULL`.
+  pub fn EFI_ALLOCATE_POOL for EFI_BOOT_SERVICES::AllocatePool (
+    #[in] PoolType: EFI_MEMORY_TYPE,
+    #[in] Size: UINTN,
+    #[out] Buffer: *mut *const VOID,
+  ) -> EFI_STATUS;
+}
+
 uefi_function! {
   #[version(2.11, "7.2.5")]
   /// Returns pool memory to the system.
@@ -315,7 +453,7 @@ uefi_struct! {
     GetMemoryMap: #[todo], // EFI 1.0+
 
     /// Allocates a pool of a particular type.
-    AllocatePool: #[todo], // EFI 1.0+
+    AllocatePool: #[function] EFI_ALLOCATE_POOL, // EFI 1.0+
 
     /// Frees allocated pool.
     FreePool: #[function] EFI_FREE_POOL, // EFI 1.0+

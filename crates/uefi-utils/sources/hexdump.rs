@@ -1,5 +1,6 @@
 #[cfg(all(not(test), feature = "runtime"))]
 // TODO: This dependency might cause issues in the future.
+// NOTE: It does.
 use uefi_runtime::prelude::{print, println};
 
 #[cfg(any(test, feature = "runtime"))]

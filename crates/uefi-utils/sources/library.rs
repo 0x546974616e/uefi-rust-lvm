@@ -2,10 +2,9 @@
 
 mod c_enum;
 mod concat;
-mod hexdump;
 mod zeroed;
 
-pub use {concat::concat_bytes, hexdump::hexdump, zeroed::IsZeroed};
+pub use {concat::concat_bytes, zeroed::IsZeroed};
 
 #[macro_export]
 macro_rules! const_assert {

@@ -25,6 +25,7 @@ pub mod protocols {
   pub mod text_output;
 }
 
+#[cfg(feature = "prelude")]
 pub mod prelude {
   pub use crate::{
     guid::EFI_GUID,

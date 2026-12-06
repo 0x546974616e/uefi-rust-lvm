@@ -1,4 +1,4 @@
-use core::{ffi::c_void, ptr};
+use ::core::ffi::c_void;
 
 uefi_type! {
   #[version(2.11, "2.3.1")]
@@ -72,10 +72,15 @@ uefi_type! {
 }
 
 /// 😈
-// pub const NULL: *const VOID = ptr::null();
 #[must_use]
 pub const fn NULL<T>() -> *const T {
-  ptr::null()
+  ::core::ptr::null()
+}
+
+/// 😈
+#[must_use]
+pub const fn NULL_MUT<T>() -> *mut T {
+  ::core::ptr::null_mut()
 }
 
 uefi_struct! {

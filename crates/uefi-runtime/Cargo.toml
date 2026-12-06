@@ -10,6 +10,8 @@ path = "sources/library.rs"
 [dependencies]
 uefi-runtime-macros = { path = "./macros" }
 uefi-bindings = { workspace = true }
+uefi-utils = { workspace = true }
 
 [features]
+prelude = [ "uefi-bindings/prelude" ]
 alloc = []

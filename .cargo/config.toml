@@ -2,14 +2,18 @@
 runner = "cargo run --features run -p uefi-runner --"
 
 [alias]
-da = "doc-all"
-ca = "clippy-all"
-doc-all = "doc --document-private-items --no-deps"
 clippy-all = "clippy --all-features"
+doc-all = "doc --all-features --document-private-items --no-deps"
+test-all = "test --features alloc"
+
+ca = "clippy-all"
+da = "doc-all"
+ta = "test-all"
+
+uefi-check = "check --features uefi --target x86_64-unknown-uefi"
+uefi-build = "build --features uefi --target x86_64-unknown-uefi"
+uefi-run-app = "run --features uefi --target x86_64-unknown-uefi -p uefi-app"
 
 uc = "uefi-check"
 ub = "uefi-build"
 ur = "uefi-run-app"
-uefi-check = "check --features uefi --target x86_64-unknown-uefi"
-uefi-build = "build --features uefi --target x86_64-unknown-uefi"
-uefi-run-app = "run --features uefi --target x86_64-unknown-uefi -p uefi-app"

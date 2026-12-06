@@ -42,7 +42,8 @@ impl EFI_STATUS {
   /// # Example
   ///
   /// ```rust,no_run
-  /// # use uefi_bindings::{prelude::EFI_SYSTEM_TABLE, types::EFI_INPUT_KEY};
+  /// # use uefi_bindings::types::EFI_INPUT_KEY;
+  /// # use uefi_bindings::tables::system::EFI_SYSTEM_TABLE;
   /// # let system_table: EFI_SYSTEM_TABLE = unimplemented!();
   /// let mut key = EFI_INPUT_KEY::default();
   /// let status = unsafe { system_table.ConIn().ReadKeyStroke(&mut key) };
@@ -81,7 +82,7 @@ impl EFI_STATUS {
   /// # Example
   ///
   /// ```rust,no_run
-  /// # use uefi_bindings::prelude::EFI_SYSTEM_TABLE;
+  /// # use uefi_bindings::tables::system::EFI_SYSTEM_TABLE;
   /// # let system_table: EFI_SYSTEM_TABLE = unimplemented!();
   /// let status = unsafe { system_table.ConOut().ClearScreen() };
   /// if status.is_error() {

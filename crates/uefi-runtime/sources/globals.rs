@@ -1,7 +1,8 @@
 use {
   ::core::sync::atomic::{AtomicPtr, Ordering},
-  uefi_bindings::prelude::{
-    EFI_BOOT_SERVICES, EFI_RUNTIME_SERVICES, EFI_SYSTEM_TABLE,
+  uefi_bindings::tables::{
+    boot::EFI_BOOT_SERVICES, runtime::EFI_RUNTIME_SERVICES,
+    system::EFI_SYSTEM_TABLE,
   },
 };
 
