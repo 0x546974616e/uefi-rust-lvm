@@ -266,12 +266,17 @@ macro_rules! uefi_struct {
     $VISIBILITY:vis $NAME:ident() -> $TYPE:ty;
   ) => {
     $(#[$ATTRIBUTE])*
+    /// # Panics
+    /// Panics if the underlying
+    #[doc = concat!("`", stringify!($NAME), "`")]
+    /// pointer is `NULL`.
     $VISIBILITY fn $NAME(&self) -> &$TYPE {
       assert!(!self.$NAME.is_null());
       assert!(self.$NAME.is_aligned());
       // SAFETY: The pointer must be valid, aligned, readable, and
       // remain valid for the lifetime of the returned reference.
-      unsafe { self.$NAME.as_ref() }.unwrap()
+      unsafe { self.$NAME.as_ref() }
+        .expect(concat!(stringify!($NAME), " pointer is NULL."))
     }
   };
 

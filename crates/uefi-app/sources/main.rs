@@ -51,8 +51,8 @@ fn panic_impl(info: &PanicInfo) -> ! {
 }
 
 fn enumerate_block_io() {
-  let system_table = unsafe { get_system_table() };
-  let boot_services = unsafe { get_boot_services() };
+  let system_table = get_system_table();
+  let boot_services = get_boot_services();
 
   let mut device_path_to_text: *const EFI_DEVICE_PATH_TO_TEXT_PROTOCOL = NULL();
   unsafe {
@@ -234,13 +234,14 @@ fn enumerate_block_io() {
 
 #[efi_entry]
 unsafe fn efi_main2() -> EFI_STATUS {
-  let system_table = unsafe { get_system_table() };
-  let boot_services = unsafe { get_boot_services() };
+  let system_table = get_system_table();
+  let boot_services = get_boot_services();
 
   let stdout = system_table.ConOut();
-  unsafe { stdout.ClearScreen() };
+  unsafe { stdout.ClearScreen() }.unwrap();
 
   println!("Hello, World! 😀 = \u{1F600}");
+  println!("{EFI_INCOMPATIBLE_VERSION:?}");
   println!("{EFI_INCOMPATIBLE_VERSION}");
   // println!("{:#?}", stdout.Mode());
   println!("{system_table:#X?}");

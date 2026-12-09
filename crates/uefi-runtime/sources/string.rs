@@ -1,6 +1,7 @@
 //! Unicode utilities.
 //!
 //! [`str::encode_utf16()`] and [`str::chars()`] are not `const` (yet?).
+//! TODO: Would a procedural macro have been better?
 use ::core::{error, fmt};
 
 /// Converts a string literal into a null-terminated UTF-16 string at compile

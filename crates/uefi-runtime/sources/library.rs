@@ -4,13 +4,6 @@ pub use uefi_runtime_macros::efi_entry;
 
 #[cfg(feature = "alloc")]
 pub mod alloc;
-
-#[global_allocator]
-#[cfg(all(feature = "alloc", any(target_os = "uefi", clippy)))]
-static GLOBAL: alloc::GlobalAllocator = alloc::GlobalAllocator::new(
-  uefi_bindings::tables::boot::EFI_MEMORY_TYPE::EfiBootServicesData,
-);
-
 pub mod entry;
 pub mod globals;
 pub mod output;
@@ -28,4 +21,26 @@ pub mod prelude {
     uefi_bindings::prelude::*,
     uefi_runtime_macros::efi_entry,
   };
+}
+
+#[global_allocator]
+#[cfg(all(feature = "alloc", any(target_os = "uefi", clippy)))]
+static GLOBAL: alloc::GlobalAllocator = alloc::GlobalAllocator::new(
+  uefi_bindings::tables::boot::EFI_MEMORY_TYPE::EfiBootServicesData,
+);
+
+/// Abort without unwinding, formatting, or allocating.
+///
+/// TODO: How should we handle unrecoverable errors in UEFI? Should we
+/// gracefully terminate execution using ResetSystem(), or force a system
+/// shutdown?
+#[cold]
+#[inline(never)]
+#[cfg(not(all()))]
+fn fatal() -> ! {
+  #[cfg(test)]
+  panic!("Allocator invariant violated");
+  #[cfg(not(test))]
+  // https://doc.rust-lang.org/core/intrinsics/fn.abort.html
+  core::intrinsics::abort();
 }

@@ -1,6 +1,5 @@
 use {
-  crate::{globals::SYSTEM_TABLE, output::BufferedOutput},
-  ::core::sync::atomic::Ordering,
+  crate::{globals::try_get_system_table, output::BufferedOutput},
   uefi_bindings::protocols::text_output::EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL,
 };
 
@@ -51,8 +50,7 @@ fn print(
   newline: bool,
 ) {
   use ::core::fmt::Write;
-  let pointer = SYSTEM_TABLE.load(Ordering::Acquire);
-  if let Some(system_table) = unsafe { pointer.as_ref() } {
+  if let Some(system_table) = try_get_system_table() {
     if let Some(console) = unsafe { output_protocol(system_table).as_ref() } {
       let mut output = BufferedOutput::new(console);
       let _result = output

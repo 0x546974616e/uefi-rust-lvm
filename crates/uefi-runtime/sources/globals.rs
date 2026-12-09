@@ -36,9 +36,15 @@ pub unsafe fn set_system_table(pointer: *const EFI_SYSTEM_TABLE) {
   SYSTEM_TABLE.store(pointer.cast_mut(), Ordering::Release);
 }
 
+/// Returns a reference to the global *System Talbe*, if available.
+pub fn try_get_system_table() -> Option<&'static EFI_SYSTEM_TABLE> {
+  let pointer = SYSTEM_TABLE.load(Ordering::Acquire);
+  unsafe { pointer.as_ref() }
+}
+
 /// Get a reference to the global *System Table*.
 ///
-/// # Safety
+/// # Description
 ///
 /// This function may only be called after [`set_system_table`] has been used
 /// to initialize the global pointer, and the pointed-to instance must remain
@@ -48,9 +54,8 @@ pub unsafe fn set_system_table(pointer: *const EFI_SYSTEM_TABLE) {
 ///
 /// Panics if the global *System Table* pointer is NULL.
 #[track_caller]
-pub unsafe fn get_system_table() -> &'static EFI_SYSTEM_TABLE {
-  let pointer = SYSTEM_TABLE.load(Ordering::Acquire);
-  unsafe { pointer.as_ref() }.expect("Global system table pointer is not set.")
+pub fn get_system_table() -> &'static EFI_SYSTEM_TABLE {
+  try_get_system_table().expect("Global system table pointer is not set.")
 }
 
 /// Update the global *Runtime Services* pointer.
@@ -71,9 +76,15 @@ pub unsafe fn set_runtime_services(pointer: *const EFI_RUNTIME_SERVICES) {
   RUNTIME_SERVICES.store(pointer.cast_mut(), Ordering::Release);
 }
 
+/// Returns a reference to the global *Runtime Services*, if available.
+pub fn try_get_runtime_services() -> Option<&'static EFI_RUNTIME_SERVICES> {
+  let pointer = RUNTIME_SERVICES.load(Ordering::Acquire);
+  unsafe { pointer.as_ref() }
+}
+
 /// Get a reference to the global *Runtime Services*.
 ///
-/// # Safety
+/// # Description
 ///
 /// This function may only be called after [`set_runtime_services`] has been
 /// used to initialize the global pointer, and the pointed-to instance must
@@ -83,9 +94,8 @@ pub unsafe fn set_runtime_services(pointer: *const EFI_RUNTIME_SERVICES) {
 ///
 /// Panics if the global *Runtime Services* pointer is NULL.
 #[track_caller]
-pub unsafe fn get_runtime_services() -> &'static EFI_RUNTIME_SERVICES {
-  let pointer = RUNTIME_SERVICES.load(Ordering::Acquire);
-  unsafe { pointer.as_ref() }
+pub fn get_runtime_services() -> &'static EFI_RUNTIME_SERVICES {
+  try_get_runtime_services()
     .expect("Global runtime services pointer is not set.")
 }
 
@@ -107,9 +117,15 @@ pub unsafe fn set_boot_services(pointer: *const EFI_BOOT_SERVICES) {
   BOOT_SERVICES.store(pointer.cast_mut(), Ordering::Release);
 }
 
+/// Returns a reference to the global *Boot Services*, if available.
+pub fn try_get_boot_services() -> Option<&'static EFI_BOOT_SERVICES> {
+  let pointer = BOOT_SERVICES.load(Ordering::Acquire);
+  unsafe { pointer.as_ref() }
+}
+
 /// Get a reference to the global *Boot Services*.
 ///
-/// # Safety
+/// # Description
 ///
 /// This function may only be called after [`set_boot_services`] has been used
 /// to initialize the global pointer, and the pointed-to instance must remain
@@ -119,7 +135,6 @@ pub unsafe fn set_boot_services(pointer: *const EFI_BOOT_SERVICES) {
 ///
 /// Panics if the global *Boot Services* pointer is NULL.
 #[track_caller]
-pub unsafe fn get_boot_services() -> &'static EFI_BOOT_SERVICES {
-  let pointer = BOOT_SERVICES.load(Ordering::Acquire);
-  unsafe { pointer.as_ref() }.expect("Global boot services pointer is not set.")
+pub fn get_boot_services() -> &'static EFI_BOOT_SERVICES {
+  try_get_boot_services().expect("Global boot services pointer is not set.")
 }

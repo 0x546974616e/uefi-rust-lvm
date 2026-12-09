@@ -1,32 +1,54 @@
 use {
-  crate::globals::get_boot_services,
-  ::core::alloc::{self, Layout},
-  core::ptr::addr_of_mut,
+  crate::globals::try_get_boot_services,
+  ::core::{alloc, ptr::addr_of_mut},
   uefi_bindings::{tables::boot::EFI_MEMORY_TYPE, types::NULL_MUT},
   uefi_utils::const_assert,
 };
-
-/// `AllocatePool()` guarantees 8-byte alignment.
-pub const POOL_ALIGNMENT: usize = 8;
 
 /// Alignment marker
 #[repr(transparent)]
 pub struct Marker(*mut u8);
 
+/// `AllocatePool()` guarantees 8-byte alignment.
+pub const POOL_ALIGNMENT: usize = 8;
 const_assert!(POOL_ALIGNMENT >= size_of::<Marker>());
 const_assert!(POOL_ALIGNMENT >= align_of::<Marker>());
 
 pub struct RawAllocation {
-  layout: Layout,
+  layout: alloc::Layout,
 }
 
-impl From<Layout> for RawAllocation {
-  fn from(layout: Layout) -> Self {
+impl From<alloc::Layout> for RawAllocation {
+  fn from(layout: alloc::Layout) -> Self {
     RawAllocation { layout }
   }
 }
 
 impl RawAllocation {
+  #[cfg(test)]
+  /// See [`alloc::Layout::from_size_align()`].
+  fn from_size_align(size: usize, align: usize) -> Self {
+    Self::from(alloc::Layout::from_size_align(size, align).unwrap())
+  }
+
+  /// Returns a pointer to the next address aligned to the layout's alignment.
+  ///
+  /// The returned pointer is always strictly greater than `pointer`, even if
+  /// `pointer` is already aligned.
+  ///
+  /// # Safety
+  ///
+  /// Both `pointer` and the resulting aligned pointer must be in bounds of (or
+  /// one byte past the end of) that same allocation.
+  #[inline]
+  pub unsafe fn next_aligned(&self, pointer: *mut u8) -> *mut u8 {
+    let align = self.layout.align();
+    // The returned alignment is guaranteed to be non-zero power of two, so the
+    // offset is always non-zero (specifically in `1..=align`), including when
+    // the pointer is already aligned.
+    pointer.map_addr(|pointer| pointer.wrapping_add(align) & !(align - 1))
+  }
+
   /// Allocates memory satisfying the layout requirements.
   ///
   /// # Description
@@ -83,10 +105,17 @@ impl RawAllocation {
   ///  │     │     ┃ PAD │ PAD │ 108 │  1  │  2  │  3  │  4  │ UNU ┃     │
   ///  └─────┴─────^━━━━━┷━━━━━┷━━o━━^━━━━━┷━━━━━┷━━━━━┷━━━━━┷━━━━━┹─────┘
   ///              ╰╴╴╴╴╴╴╴╴╴╴╴╴╴╴╯  ╰╴╴╴ returned pointer
+  ///               marker pointer
   /// ```
+  ///
+  /// # Panics
+  ///
+  /// This function does not [`panic!()`]; instead, it returns a null pointer
+  /// on error, as specified by [`core::alloc::GlobalAlloc::alloc()`].
   pub fn allocate(&self, allocate: impl FnOnce(usize) -> *mut u8) -> *mut u8 {
     if self.layout.size() == 0usize {
       // No allocation is necessary for zero-sized layouts.
+      // Create a dangling pointer that is properly aligned for this layout.
       return self.layout.dangling_ptr().as_ptr();
     }
 
@@ -97,22 +126,22 @@ impl RawAllocation {
     }
 
     // Allocate additional space for alignment padding and the marker.
+    let Some(size) = self.layout.size().checked_add(self.layout.align()) else {
+      // Overflow is a legitimate failure: report it as allocation failure.
+      return NULL_MUT();
+    };
+
     // The underlying allocator guarantees POOL_ALIGNMENT-byte alignment.
-    let pointer = allocate(self.layout.size() + self.layout.align());
+    let pointer = allocate(size);
     if pointer.is_null() {
-      return pointer;
+      return NULL_MUT();
     }
 
-    // Calculate the offset to the next aligned address.
-    let offset = pointer.align_offset(self.layout.align());
-    assert!(offset >= POOL_ALIGNMENT, "Insufficient space.");
-    assert!(offset != usize::MAX, "Unable to align the pointer");
-
     unsafe {
-      let aligned_pointer = pointer.add(offset);
+      let aligned_pointer = self.next_aligned(pointer);
       // Store the original pointer immediately before the aligned pointer so
       // that deallocate() can retrieve it and free the original allocation.
-      aligned_pointer.cast::<Marker>().sub(1).write(Marker(pointer.cast()));
+      aligned_pointer.cast::<Marker>().sub(1).write(Marker(pointer));
       aligned_pointer
     }
   }
@@ -151,10 +180,10 @@ impl RawAllocation {
     // Recover the original allocation pointer stored before the aligned one.
     let original_pointer = unsafe { pointer.cast::<Marker>().sub(1).read().0 };
     // Ensure the recovered pointer produces the expected aligned pointer.
-    let offset = original_pointer.align_offset(self.layout.align());
-    assert_ne!(offset, usize::MAX, "Misaligned pointer.");
-    assert_eq!(unsafe { original_pointer.add(offset) }, pointer);
-    deallocate(original_pointer);
+    if unsafe { self.next_aligned(original_pointer) } == pointer {
+      // NOTE: Should we handle a potentially misaligned pointer?
+      deallocate(original_pointer);
+    }
   }
 }
 
@@ -168,14 +197,19 @@ impl GlobalAllocator {
   }
 }
 
-// NOTE: UEFI does not have realloc()
+// NOTE:
+// - UEFI does not provide `realloc()`.
+// - The global allocator must not `panic!()`.
 unsafe impl alloc::GlobalAlloc for GlobalAllocator {
   unsafe fn alloc(&self, layout: alloc::Layout) -> *mut u8 {
+    let Some(boot_services) = try_get_boot_services() else {
+      return NULL_MUT();
+    };
+
     RawAllocation::from(layout).allocate(|total_size| {
       let mut pointer: *mut u8 = NULL_MUT();
-
       let status = unsafe {
-        get_boot_services().AllocatePool(
+        boot_services.AllocatePool(
           self.memory_type,
           total_size,
           addr_of_mut!(pointer).cast(),
@@ -187,10 +221,12 @@ unsafe impl alloc::GlobalAlloc for GlobalAllocator {
   }
 
   unsafe fn dealloc(&self, given_pointer: *mut u8, layout: alloc::Layout) {
-    RawAllocation::from(layout).deallocate(given_pointer, |pointer| {
-      let status = unsafe { get_boot_services().FreePool(pointer.cast()) };
-      status.unwrap();
-    });
+    if let Some(boot_services) = try_get_boot_services() {
+      RawAllocation::from(layout).deallocate(given_pointer, |pointer| {
+        let _status = unsafe { boot_services.FreePool(pointer.cast()) };
+        // NOTE: How should we handle a failure (out-of-memory)?
+      });
+    }
   }
 }
 
@@ -198,33 +234,144 @@ unsafe impl alloc::GlobalAlloc for GlobalAllocator {
 mod tests {
   use super::*;
 
+  /// A fixed-size memory pool whose base address is aligned to 32 bytes.
+  ///
+  /// # Description
+  ///
+  /// Provides a controlled, suitably aligned memory region for testing raw
+  /// allocation and pointer alignment behavior without relying on the system
+  /// allocator.
+  #[repr(align(32))]
+  struct AllocatePool32<const N: usize>([u8; N]);
+
+  impl<const N: usize> AllocatePool32<N> {
+    /// Creates a zero-initialized memory pool.
+    fn new() -> Self {
+      let pool = AllocatePool32([0; N]);
+      // Ensure the allocated pool is 32-byte aligned.
+      // NOTE (2026-12-06): `ptr::is_aligned_to(usize)` is nightly.
+      assert_eq!(pool.0.as_ptr().align_offset(32), 0);
+      pool
+    }
+
+    /// Returns a pointer to the byte at the specified offset.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the requested offset does not leave enough room for a
+    /// pointer-sized region within the pool.
+    ///
+    /// # Safety
+    ///
+    /// The caller must ensure that the returned pointer is used within the
+    /// bounds and lifetime of the underlying pool.
+    const fn offset(&self, offset: usize) -> *const u8 {
+      assert!(offset + size_of::<*const u8>() <= N);
+      unsafe { self.0.as_ptr().add(offset) }
+    }
+
+    /// Returns a mutable pointer to the byte at the specified offset.
+    ///
+    /// The pointer refers to the same location as [`Self::offset`].
+    ///
+    /// # Safety
+    ///
+    /// The caller must ensure that mutable access through the returned
+    /// pointer does not violate Rust's aliasing rules.
+    const fn offset_mut(&mut self, offset: usize) -> *mut u8 {
+      self.offset(offset).cast_mut()
+    }
+
+    /// Reads the original allocation pointer stored in the marker immediately
+    /// preceding the specified offset.
+    ///
+    /// # Description
+    ///
+    /// This is used to verify that an allocation's original base pointer can be
+    /// recovered during deallocation.
+    ///
+    /// # Safety
+    ///
+    /// The memory immediately preceding `offset` must contain a valid,
+    /// initialized [`Marker`] value.
+    const unsafe fn marker_before(&self, offset: usize) -> *const u8 {
+      unsafe { self.offset(offset).cast::<Marker>().sub(1).read().0 }
+    }
+  }
+
+  /// Verifies that a failed allocation returns a null pointer and that
+  /// deallocation does not invoke its callback for a null pointer.
   #[test]
-  fn allocate_size_32_align_32() {
-    let layout = Layout::from_size_align(32, 32).unwrap();
-    let raw_allocator = RawAllocation::from(layout);
+  fn allocate_failure() {
+    let allocator = RawAllocation::from_size_align(32, 32);
+    assert!(allocator.allocate(|_| NULL_MUT()).is_null());
+    allocator.deallocate(NULL_MUT(), |_| {
+      panic!("Deallocate() must not be called on NULL pointer.");
+    });
+  }
 
-    #[repr(align(32))]
-    struct Aligned<T>(T);
-    let mut pool = Aligned([0u8; 128]);
-    // Ensure the allocated pool is 32-byte aligned.
-    assert_eq!(pool.0.as_ptr().align_offset(32), 0);
+  /// Verifies that an allocation requiring 4-byte alignment does not
+  /// adjust an already suitably aligned pointer.
+  #[test]
+  fn allocate_4_bytes_aligned() {
+    let mut pool = AllocatePool32::<128>::new();
+    let allocator = RawAllocation::from_size_align(32, 4);
 
-    // NOTE (2026-12-06): `ptr::is_aligned_to(usize)` is nightly.
-    let original_pointer = unsafe { pool.0.as_mut_ptr().add(8) };
-    assert_eq!(original_pointer.align_offset(POOL_ALIGNMENT), 0);
-    let returned_pointer = raw_allocator.allocate(|size| {
-      assert_eq!(size, 64);
-      original_pointer
+    let base_pointer = pool.offset_mut(8);
+    let returned_pointer = allocator.allocate(|size| {
+      assert_eq!(size, 32);
+      base_pointer
     });
 
-    // The returned pointer must be the next 32-byte-aligned address.
-    let expected_pointer = unsafe { pool.0.as_mut_ptr().add(32) };
-    assert_eq!(returned_pointer, expected_pointer);
+    // No pointer adjustment was needed.
+    assert_eq!(returned_pointer, base_pointer);
+    allocator.deallocate(returned_pointer, |pointer| {
+      assert_eq!(pointer, base_pointer)
+    });
+  }
 
-    // Verify that the original pointer is stored before the aligned pointer.
-    assert_eq!(&pool.0[24..32], original_pointer.addr().to_ne_bytes());
-    raw_allocator.deallocate(returned_pointer, |pointer| {
-      assert_eq!(pointer, original_pointer)
+  /// Verifies that a 32-byte-aligned base pointer is adjusted to the next
+  /// 32-byte boundary and that the original pointer is stored in the marker.
+  /// NOTE: The pointer is advanced even if it is already aligned because the
+  /// deallocator cannot distinguish an adjusted pointer from the original one.
+  #[test]
+  fn allocate_32_bytes_aligned() {
+    let mut pool = AllocatePool32::<128>::new();
+    let allocator = RawAllocation::from_size_align(32, 32);
+
+    let base_pointer = pool.offset_mut(0);
+    let returned_pointer = allocator.allocate(|size| {
+      assert_eq!(size, 64);
+      base_pointer
+    });
+
+    // Verify next 32-byte-aligned address and marker.
+    assert_eq!(returned_pointer, pool.offset_mut(32));
+    assert_eq!(unsafe { pool.marker_before(32) }, base_pointer);
+    allocator.deallocate(returned_pointer, |pointer| {
+      assert_eq!(pointer, base_pointer);
+    });
+  }
+
+  /// Verifies that an unaligned base pointer is adjusted to the next 32-byte
+  /// boundary and that the original pointer is preserved in the marker for
+  /// deallocation.
+  #[test]
+  fn allocate_32_bytes_unaligned() {
+    let mut pool = AllocatePool32::<128>::new();
+    let allocator = RawAllocation::from_size_align(32, 32);
+
+    let base_pointer = pool.offset_mut(8);
+    let returned_pointer = allocator.allocate(|size| {
+      assert_eq!(size, 64);
+      base_pointer
+    });
+
+    // Verify next 32-byte-aligned address and marker.
+    assert_eq!(returned_pointer, pool.offset_mut(32));
+    assert_eq!(unsafe { pool.marker_before(32) }, base_pointer);
+    allocator.deallocate(returned_pointer, |pointer| {
+      assert_eq!(pointer, base_pointer);
     });
   }
 }

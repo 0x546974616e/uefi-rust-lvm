@@ -137,7 +137,10 @@ impl Mbr {
   /// the disk after the Protective MBR itself for the GPT disk layout. The
   /// remaining Partition Records shall each be set to zeros.
   pub fn is_protective_mbr(&self) -> bool {
-    if !self.disk_signature.is_zeroed() || !self.reserved.is_zeroed() {
+    if self.boot_signature != MBR_MAGIC_BOOT_SIGNATURE
+      || !self.disk_signature.is_zeroed()
+      || !self.reserved.is_zeroed()
+    {
       return false;
     }
 
