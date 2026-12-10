@@ -8,4 +8,5 @@ name = "uefi_disk"
 path = "sources/library.rs"
 
 [dependencies]
+uefi-bindings = { workspace = true }
 uefi-utils = { workspace = true }

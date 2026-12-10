@@ -318,6 +318,7 @@ mod tests {
     let allocator = RawAllocation::from_size_align(32, 4);
 
     let base_pointer = pool.offset_mut(8);
+    assert_eq!(base_pointer.align_offset(4), 0); // Aligned.
     let returned_pointer = allocator.allocate(|size| {
       assert_eq!(size, 32);
       base_pointer
@@ -340,6 +341,7 @@ mod tests {
     let allocator = RawAllocation::from_size_align(32, 32);
 
     let base_pointer = pool.offset_mut(0);
+    assert_eq!(base_pointer.align_offset(32), 0); // Already aligned.
     let returned_pointer = allocator.allocate(|size| {
       assert_eq!(size, 64);
       base_pointer
@@ -362,6 +364,7 @@ mod tests {
     let allocator = RawAllocation::from_size_align(32, 32);
 
     let base_pointer = pool.offset_mut(8);
+    assert_ne!(base_pointer.align_offset(32), 0); // Unaligned.
     let returned_pointer = allocator.allocate(|size| {
       assert_eq!(size, 64);
       base_pointer

@@ -20,6 +20,7 @@ version = "0.1.0"
 name = "uefi-disk"
 version = "0.1.0"
 dependencies = [
+ "uefi-bindings",
  "uefi-utils",
 ]
 

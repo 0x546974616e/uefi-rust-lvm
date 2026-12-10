@@ -2,7 +2,7 @@ use {
   crate::{
     boot_code::{self, BootCodeId},
     chs::Chs,
-    primitive::UnalignedLeU32,
+    primitive::U32Le,
   },
   core::{fmt, mem::replace},
   uefi_utils::{IsZeroed, c_enum, const_assert},
@@ -202,14 +202,14 @@ pub struct MbrPartitionEntry {
   ///
   /// Specifies the absolute sector offset of the first sector of the partition
   /// relative to the beginning of the disk.
-  pub starting_lba: UnalignedLeU32,
+  pub starting_lba: U32Le,
 
   /// Number of sectors occupied by the partition.
   ///
   /// Specifies the total number of sectors belonging to the partition,
   /// including its first and last sectors. The final sector address can be
   /// calculated as: `start_lba + lba_count - 1`.
-  pub size_in_lba: UnalignedLeU32,
+  pub size_in_lba: U32Le,
 }
 
 const_assert!(size_of::<MbrPartitionEntry>() == 16);

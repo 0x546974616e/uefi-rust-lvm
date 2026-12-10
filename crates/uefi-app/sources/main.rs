@@ -223,6 +223,31 @@ fn enumerate_block_io() {
             },
           );
         }
+
+        if mbr.is_protective_mbr() {
+          let mut buffer = [0u8; 512];
+          let length = buffer.len().min(media.BlockSize as usize);
+          let status = unsafe {
+            block_io.ReadBlocks(
+              media.MediaId,
+              1,
+              length,
+              addr_of_mut!(buffer).cast(),
+            )
+          };
+
+          if status.is_error() {
+            println!("{status}");
+            continue;
+          }
+
+          use uefi_disk::gpt::GptHeader;
+          let (p, gpt, _s) = unsafe { buffer.align_to::<GptHeader>() };
+          if p.is_empty() && !gpt.is_empty() {
+            let gpt = &gpt[0];
+            println!("{gpt:#X?}");
+          }
+        }
       } else {
         println!("{:02X?}", buffer);
       }
