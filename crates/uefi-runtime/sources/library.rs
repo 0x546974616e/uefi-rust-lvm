@@ -6,8 +6,12 @@ pub use uefi_runtime_macros::efi_entry;
 pub mod alloc;
 pub mod entry;
 pub mod globals;
+pub mod handle;
 pub mod output;
+pub mod owned;
 pub mod print;
+pub mod protocol;
+pub mod result;
 pub mod string;
 
 #[cfg(feature = "prelude")]

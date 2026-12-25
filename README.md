@@ -100,6 +100,18 @@ lvcreate -L 4M -n test-lv-3 test-vg-2
 lvcreate -L 4M -n test-lv-4 test-vg-2
 ```
 
+## UEFI
+
+In UEFI, **Device** and **Medium** refer to two different concepts:
+
+- **Device**: The physical or virtual hardware that UEFI can detect and
+  communicate with to access storage (e.g., DVD drive).
+- **Medium**: The actual storage media connected to or inserted into a device,
+  containing data that can be read or written (e.g., DVD disc).
+
+**Key distinction**: The device provides access to storage, while the medium
+stores the data.
+
 ## Nightly rustfmt
 
 ```sh
@@ -126,6 +138,7 @@ The project uses `nightly` for code formatting.
 ## TODO
 
 - BitLocker ?
+- `impl const`
 - https://doc.rust-lang.org/alloc/alloc/fn.handle_alloc_error.html
 - https://doc.rust-lang.org/unstable-book/language-features/lang-items.html
 - https://doc.rust-lang.org/nightly/core/attribute.no_std.html

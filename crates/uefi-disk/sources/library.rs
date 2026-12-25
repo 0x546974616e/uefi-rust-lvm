@@ -3,6 +3,7 @@
 
 pub mod boot_code;
 pub mod chs;
+pub mod disk;
 pub mod gpt;
 pub mod mbr;
 pub mod primitive;

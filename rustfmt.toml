@@ -4,6 +4,7 @@ unstable_features = true
 wrap_comments = true
 imports_granularity = "One"
 format_code_in_doc_comments = true
+# fn_params_layout = "Compressed"
 
 tab_spaces = 2
 max_width = 80

@@ -1,33 +1,12 @@
 #![no_std]
 #![no_main]
-#![allow(unused)] // TODO TMP
 use {
-  core::{
-    fmt,
-    panic::PanicInfo,
-    ptr::{addr_of, addr_of_mut},
-    slice,
-    sync::atomic::{AtomicBool, Ordering},
-  },
-  uefi_bindings::{
-    guid::{
-      EFI_BLOCK_IO_PROTOCOL_GUID, EFI_DEVICE_PATH_PROTOCOL_GUID,
-      EFI_DEVICE_PATH_TO_TEXT_PROTOCOL_GUID,
-      EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL_GUID,
-    },
-    protocols::{
-      block_io::EFI_BLOCK_IO_PROTOCOL,
-      device_path::{
-        EFI_DEVICE_PATH_PROTOCOL, EFI_DEVICE_PATH_TO_TEXT_PROTOCOL,
-      },
-      text_output::EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL,
-    },
-    status::EFI_INCOMPATIBLE_VERSION,
-    tables::{boot::EFI_LOCATE_SEARCH_TYPE, runtime::EFI_RESET_TYPE},
-    types::EFI_INPUT_KEY,
-  },
+  core::ptr::{addr_of, addr_of_mut, from_ref},
   uefi_disk::mbr::*,
-  uefi_runtime::prelude::*,
+  uefi_runtime::{
+    prelude::*,
+    protocol::{BlockIo, DevicePath, DevicePathToText, TextOutput},
+  },
 };
 
 extern crate alloc;
@@ -35,7 +14,8 @@ use alloc::vec::Vec;
 
 #[cfg_attr(test, allow(unused))]
 #[cfg_attr(not(test), panic_handler)]
-fn panic_impl(info: &PanicInfo) -> ! {
+fn panic_impl(info: &::core::panic::PanicInfo) -> ! {
+  use ::core::sync::atomic::{AtomicBool, Ordering};
   static PANICKING: AtomicBool = AtomicBool::new(false);
 
   // Detecting double-panic.
@@ -54,207 +34,138 @@ fn enumerate_block_io() {
   let system_table = get_system_table();
   let boot_services = get_boot_services();
 
-  let mut device_path_to_text: *const EFI_DEVICE_PATH_TO_TEXT_PROTOCOL = NULL();
-  unsafe {
-    boot_services.LocateProtocol(
-      &EFI_DEVICE_PATH_TO_TEXT_PROTOCOL_GUID,
-      NULL(),
-      addr_of_mut!(device_path_to_text).cast(),
-    )
-  }
-  .unwrap();
+  let device_path_to_text = DevicePathToText::locate_protocol_as_ref().unwrap();
+  let mut test_vector = Vec::<u32>::new();
+  for handle in BlockIo::locate_handle_buffer().unwrap().iter() {
+    let block_io = BlockIo::handle_protocol_as_ref(handle).unwrap();
+    let Some(media) = (unsafe { block_io.Media.as_ref() }) else {
+      println!("BlockIo ({:X?}): Media is NULL.", addr_of!(block_io));
+      continue;
+    };
 
-  let mut handle_count = 0usize;
-  let mut handle_buffer: *const EFI_HANDLE = NULL();
-  let status = unsafe {
-    boot_services.LocateHandleBuffer(
-      EFI_LOCATE_SEARCH_TYPE::ByProtocol,
-      &EFI_BLOCK_IO_PROTOCOL_GUID,
-      NULL(),
-      &mut handle_count,
-      &mut handle_buffer,
-    )
-  };
+    // println!("\n{media:#?}");
 
-  if status.is_success() {
-    let mut test_vector = Vec::<u32>::new();
-    let handles = unsafe { slice::from_raw_parts(handle_buffer, handle_count) };
-    for handle in handles {
-      let mut block_io: *const EFI_BLOCK_IO_PROTOCOL = NULL();
+    let device_path = DevicePath::handle_protocol(*handle).unwrap();
+    let text_path = unsafe {
+      device_path_to_text.ConvertDevicePathToText(
+        device_path.as_ptr(),
+        false,
+        false,
+      )
+    };
 
-      let status = unsafe {
-        boot_services.HandleProtocol(
-          *handle,
-          &EFI_BLOCK_IO_PROTOCOL_GUID,
-          addr_of_mut!(block_io).cast(),
-        )
-      };
+    // HD(
+    //   PartitionNumber,
+    //   PartitionFormat,
+    //   Signature,
+    //   StartingLBA,
+    //   SizeInLBA
+    // )
 
-      if status.is_error() {
-        continue;
-      }
-
-      let Some(block_io) = (unsafe { block_io.as_ref() }) else {
-        continue;
-      };
-
-      let Some(media) = (unsafe { block_io.Media.as_ref() }) else {
-        continue;
-      };
-
-      // UEFI, the distinction is:
-      // - Device: The physical or virtual hardware that provides access to
-      //   storage.
-      // - Medium: The actual storage media inserted into or attached to that
-      //   device, containing data that can be read or written.
-      // Think of a DVD drive:
-      // - Device: DVD drive: The hardware exists and UEFI can communicate with
-      //   it.
-      // - Medium: DVD disk: The actual storage containing data.
-
-      // println!("\n{media:#?}");
-
-      let mut device_path: *const EFI_DEVICE_PATH_PROTOCOL = NULL();
-      let status = unsafe {
-        boot_services.HandleProtocol(
-          *handle,
-          &EFI_DEVICE_PATH_PROTOCOL_GUID,
-          addr_of_mut!(device_path).cast(),
-        )
-      };
-
-      if status.is_error() {
-        println!("Device Path Error: {status}");
-      }
-
-      let text_path = unsafe {
-        (*device_path_to_text).ConvertDevicePathToText(
-          device_path,
-          false,
-          false,
-        )
-      };
-
-      // HD(
-      //   PartitionNumber,
-      //   PartitionFormat,
-      //   Signature,
-      //   StartingLBA,
-      //   SizeInLBA
-      // )
-
-      // HD(
-      //   PartitionNumber,
-      //   GPT,
-      //   UniquePartitionGUID,
-      //   StartingLBA,
-      //   SizeInLBA
-      // )
-
-      if !text_path.is_null() {
-        print!("Device path: ");
-        unsafe { system_table.ConOut().OutputString(text_path) }.unwrap();
-        unsafe { boot_services.FreePool(text_path.cast()) }.unwrap();
-        println!();
-      }
-
-      if !media.MediaPresent {
-        println!("No medium present");
-        continue;
-      }
-
-      if media.BlockSize == 0 {
-        println!("Invalid block size");
-        continue;
-      }
-
-      if media.LogicalPartition {
-        continue;
-      }
-
-      let mut buffer = [0u8; 512];
-      let length = buffer.len().min(media.BlockSize as usize);
-      let status = unsafe {
-        block_io.ReadBlocks(
-          media.MediaId,
-          0,
-          length,
-          addr_of_mut!(buffer).cast(),
-        )
-      };
-
-      if status.is_error() {
-        println!("{status}");
-        continue;
-      }
-
-      // 5.2.4 Partition Information
-      // EFI_PARTITION_INFO
-
-      let buffer = &buffer[..length];
-      // uefi_utils::hexdump(&buffer);
-      let (p, mbr, _s) = unsafe { buffer.align_to::<Mbr>() };
-      if p.is_empty() && !mbr.is_empty() {
-        let mbr = &mbr[0];
-        // let id = identify_loader(&mbr.boot_code[..]);
-        // println!("Loader = {id:?}");
-        println!("Id = {:?}", mbr.boot_code_id());
-        // println!("{:X?}", mbr);
-        println!("0x{:X}", u32::from_le_bytes(mbr.disk_signature));
-        for entry in &mbr.partition_table {
-          if entry.is_zeroed() {
-            println!("Empty MbrPartitionEntry");
-            continue;
-          }
-
-          println!("{:X?}", entry);
-          // [lba_start, lba_start+lba_count−1]
-          let number_of_sectors = media.LastBlock + 1;
-          // EFI_ATA_PASS_THRU_PROTOCOL can provided HPC AND SPT
-          let lba_end = entry.ending_lba();
-          test_vector.push(entry.starting_lba.get());
-
-          println!(
-            "    LBA End: {lba_end:X}, CHS End: {:X?}",
-            if number_of_sectors / (1024 * 63) == 16 {
-              entry.ending_chs.to_lba(16, 63) // TMP QEMU
-            } else {
-              entry.ending_chs.to_standard_lba()
-            },
-          );
-        }
-
-        if mbr.is_protective_mbr() {
-          let mut buffer = [0u8; 512];
-          let length = buffer.len().min(media.BlockSize as usize);
-          let status = unsafe {
-            block_io.ReadBlocks(
-              media.MediaId,
-              1,
-              length,
-              addr_of_mut!(buffer).cast(),
-            )
-          };
-
-          if status.is_error() {
-            println!("{status}");
-            continue;
-          }
-
-          use uefi_disk::gpt::GptHeader;
-          let (p, gpt, _s) = unsafe { buffer.align_to::<GptHeader>() };
-          if p.is_empty() && !gpt.is_empty() {
-            let gpt = &gpt[0];
-            println!("{gpt:#X?}");
-          }
-        }
-      } else {
-        println!("{:02X?}", buffer);
-      }
+    if !text_path.is_null() {
+      print!("Device path: ");
+      unsafe { system_table.ConOut().OutputString(text_path) }.unwrap();
+      unsafe { boot_services.FreePool(text_path.cast()) }.unwrap();
+      println!();
     }
 
-    println!("{test_vector:X?}");
+    if !media.MediaPresent {
+      println!("No medium present");
+      continue;
+    }
+
+    if media.BlockSize == 0 {
+      println!("Invalid block size");
+      continue;
+    }
+
+    if media.LogicalPartition {
+      continue;
+    }
+
+    let mut buffer = [0u8; 512];
+    let length = buffer.len().min(media.BlockSize as usize);
+    let status = unsafe {
+      block_io.ReadBlocks(media.MediaId, 0, length, addr_of_mut!(buffer).cast())
+    };
+
+    if status.is_error() {
+      println!("{status}");
+      continue;
+    }
+
+    // 5.2.4 Partition Information
+    // EFI_PARTITION_INFO
+
+    let buffer = &buffer[..length];
+    // uefi_utils::hexdump(&buffer);
+    let (p, mbr, _s) = unsafe { buffer.align_to::<Mbr>() };
+    if p.is_empty() && !mbr.is_empty() {
+      let mbr = &mbr[0];
+      // let id = identify_loader(&mbr.boot_code[..]);
+      // println!("Loader = {id:?}");
+      println!("Id = {:?}", mbr.boot_code_id());
+      // println!("{:X?}", mbr);
+      println!("0x{:X}", u32::from_le_bytes(mbr.disk_signature));
+      for entry in &mbr.partition_table {
+        if entry.is_zeroed() {
+          println!("Empty MbrPartitionEntry");
+          continue;
+        }
+
+        println!("{:X?}", entry);
+        // [lba_start, lba_start+lba_count−1]
+        let number_of_sectors = media.LastBlock + 1;
+        // EFI_ATA_PASS_THRU_PROTOCOL can provided HPC AND SPT
+        let lba_end = entry.ending_lba();
+        test_vector.push(entry.starting_lba.get());
+
+        println!(
+          "    LBA End: {lba_end:X}, CHS End: {:X?}",
+          if number_of_sectors / (1024 * 63) == 16 {
+            entry.ending_chs.to_lba(16, 63) // TMP QEMU
+          } else {
+            entry.ending_chs.to_standard_lba()
+          },
+        );
+      }
+
+      if mbr.is_protective_mbr() {
+        let mut buffer = [0u8; 512];
+        let length = buffer.len().min(media.BlockSize as usize);
+        let status = unsafe {
+          block_io.ReadBlocks(
+            media.MediaId,
+            1,
+            length,
+            addr_of_mut!(buffer).cast(),
+          )
+        };
+
+        if status.is_error() {
+          println!("{status}");
+          continue;
+        }
+
+        use uefi_disk::gpt::GptHeader;
+        let (p, gpt, _s) = unsafe { buffer.align_to::<GptHeader>() };
+        if p.is_empty() && !gpt.is_empty() {
+          let gpt = &gpt[0];
+          println!("{gpt:#X?}");
+          let crc = gpt.compute_crc();
+          println!(
+            "Computed CRC-32 0x{:08X} ({})",
+            crc,
+            crc == gpt.header_crc_32.get()
+          );
+        }
+      }
+    } else {
+      println!("{:02X?}", buffer);
+    }
   }
+
+  println!("{test_vector:X?}");
 }
 
 #[efi_entry]
@@ -266,56 +177,27 @@ unsafe fn efi_main2() -> EFI_STATUS {
   unsafe { stdout.ClearScreen() }.unwrap();
 
   println!("Hello, World! 😀 = \u{1F600}");
+  use uefi_bindings::status::EFI_INCOMPATIBLE_VERSION;
   println!("{EFI_INCOMPATIBLE_VERSION:?}");
   println!("{EFI_INCOMPATIBLE_VERSION}");
-  // println!("{:#?}", stdout.Mode());
-  println!("{system_table:#X?}");
-  // EFI_ACCESS_DENIED.unwrap();
+  // EFI_INCOMPATIBLE_VERSION.unwrap();
 
-  let mut handle_count = 0usize;
-  let mut handle_buffer: *const EFI_HANDLE = NULL();
-  let status = unsafe {
-    boot_services.LocateHandleBuffer(
-      EFI_LOCATE_SEARCH_TYPE::ByProtocol,
-      &EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL_GUID,
-      NULL(),
-      &mut handle_count,
-      &mut handle_buffer,
-    )
-  };
-
-  if status.is_success() {
-    let handles = unsafe { slice::from_raw_parts(handle_buffer, handle_count) };
-    for handle in handles {
-      let mut text_out: *const EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL = NULL();
-
-      // ⚠️ WARNING:
-      // First casting to `c_void` and then taking a mutable reference
-      // (`&mut (text_out.cast::<VOID>())`) creates a reference to a
-      // temporary value. The original `text_out` will be not modified.
-      let status = unsafe {
-        boot_services.HandleProtocol(
-          *handle,
-          &EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL_GUID,
-          addr_of_mut!(text_out).cast(),
-        )
-      };
-
-      if status.is_success() && text_out == stdout {
-        println!("Ok: {text_out:?}");
-        unsafe {
-          (*text_out).OutputString(L!("Zażółć gęślą jaźń!\r\n"))
-        };
-      }
+  // Test locate and handle protocol:
+  for handle in TextOutput::locate_handle_buffer().unwrap().iter() {
+    let text_out = TextOutput::handle_protocol(*handle).unwrap();
+    if text_out.as_ptr() == from_ref(stdout).cast_mut() {
+      println!("ConOut pointer: {text_out:?}");
+      let string = L!("Zażółć gęślą jaźń!\r\n");
+      unsafe { text_out.as_ref().OutputString(string) };
     }
-
-    unsafe { boot_services.FreePool(handle_buffer.cast()) }.unwrap();
   }
 
+  // println!("{:#?}", stdout.Mode());
+  println!("{system_table:#X?}\n\n");
   enumerate_block_io();
 
   let mut index = 0usize;
-  let mut key = EFI_INPUT_KEY::default();
+  let mut key = uefi_bindings::types::EFI_INPUT_KEY::default();
   let event = system_table.ConIn().WaitForKey;
   print!("\nPress any key to exit...\n");
   unsafe { system_table.ConIn().Reset(false) }.unwrap();
@@ -323,6 +205,7 @@ unsafe fn efi_main2() -> EFI_STATUS {
   unsafe { system_table.ConIn().ReadKeyStroke(&mut key) }.unwrap();
 
   unsafe {
+    use uefi_bindings::tables::runtime::EFI_RESET_TYPE;
     system_table.RuntimeServices().ResetSystem(
       EFI_RESET_TYPE::EfiResetShutdown,
       EFI_SUCCESS,

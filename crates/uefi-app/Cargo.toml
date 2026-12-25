@@ -16,3 +16,4 @@ uefi-runtime = { workspace = true, features = [ "alloc", "prelude" ] }
 
 [features]
 uefi = []
+alloc = []

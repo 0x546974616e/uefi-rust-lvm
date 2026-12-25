@@ -3,7 +3,7 @@ use {
   crate::{
     guid::EFI_GUID,
     status::EFI_STATUS,
-    types::{EFI_EVENT, EFI_HANDLE, UINTN, VOID},
+    types::{EFI_EVENT, EFI_HANDLE, UINT32, UINTN, VOID},
   },
 };
 
@@ -413,6 +413,37 @@ uefi_function! {
   ) -> EFI_STATUS;
 }
 
+uefi_function! {
+  #[version(2.11, "7.5.7")]
+  /// Computes and returns a 32-bit CRC for a data buffer.
+  ///
+  /// # Parameters
+  ///
+  /// * `Data`     - A pointer to the buffer on which the 32-bit CRC is to be
+  ///                computed.
+  /// * `DataSize` - The number of bytes in the buffer `Data`.
+  /// * `Crc32`    - The 32-bit CRC that was computed for the data buffer
+  ///                specified by `Data` and `DataSize`.
+  ///
+  /// # Description
+  ///
+  /// This function computes the 32-bit CRC for the data buffer specified by
+  /// `Data` and `DataSize`. If the 32-bit CRC is computed, then it is returned
+  /// in `Crc32` and `EFI_SUCCESS` is returned.
+  ///
+  /// # Errors
+  ///
+  /// * EFI_SUCCESS           - The 32-bit CRC was computed for the data buffer
+  ///                           and returned in `Crc32`.
+  /// * EFI_INVALID_PARAMETER - `Data` is `NULL`, `Crc32` is `NULL` or
+  ///                           `DataSize` is 0.
+  pub fn EFI_CALCULATE_CRC32 for EFI_BOOT_SERVICES::CalculateCrc32(
+    #[in] Data: *const VOID,
+    #[in] DataSize: UINTN,
+    #[out] Crc32: *const UINT32,
+  ) -> EFI_STATUS;
+}
+
 uefi_struct! {
   #[version(2.11, "4.4.1")]
   /// Contains a table header and pointers to all of the boot services.
@@ -581,7 +612,7 @@ uefi_struct! {
     /////////////////////////// 32-bit CRC Services ////////////////////////////
 
     /// Computes and returns a 32-bit CRC for a data buffer.
-    CalculateCrc32: #[todo], // EFI 1.1+
+    CalculateCrc32: #[function] EFI_CALCULATE_CRC32, // EFI 1.1+
 
     ////////////////////////// Miscellaneous Services //////////////////////////
 

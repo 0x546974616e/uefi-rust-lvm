@@ -1,4 +1,4 @@
-use core::fmt;
+use {crate::types::UINTN, ::core::fmt};
 
 /// Status code.
 ///
@@ -19,19 +19,19 @@ use core::fmt;
 #[doc = uefi_version!(2.11, "D")]
 #[repr(transparent)]
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
-pub struct EFI_STATUS(pub usize);
+pub struct EFI_STATUS(pub UINTN);
 
 impl EFI_STATUS {
   /// The highest bit of the status value, used to identify errors.
-  const MAX_BIT: usize = 1 << (usize::BITS - 1);
+  const ERROR_BIT: UINTN = 1 << (UINTN::BITS - 1);
 
   /// Creates an error status (high bit set).
-  const fn Error(value: usize) -> EFI_STATUS {
-    EFI_STATUS(Self::MAX_BIT | value)
+  const fn Error(value: UINTN) -> EFI_STATUS {
+    EFI_STATUS(Self::ERROR_BIT | value)
   }
 
   /// Creates a warning status (high bit clear).
-  const fn Warning(value: usize) -> EFI_STATUS {
+  const fn Warning(value: UINTN) -> EFI_STATUS {
     EFI_STATUS(value)
   }
 
@@ -71,7 +71,7 @@ impl EFI_STATUS {
   /// assert!(!status.is_error());
   /// ```
   pub const fn is_warning(self) -> bool {
-    self.0 > 0 && self.0 < Self::MAX_BIT
+    self.0 > 0 && self.0 < Self::ERROR_BIT
   }
 
   /// Returns true if the status represents an error.
@@ -90,7 +90,7 @@ impl EFI_STATUS {
   /// }
   /// ```
   pub const fn is_error(self) -> bool {
-    self.0 >= Self::MAX_BIT
+    self.0 >= Self::ERROR_BIT
   }
 
   /// Returns if the status indicates success or a warning.

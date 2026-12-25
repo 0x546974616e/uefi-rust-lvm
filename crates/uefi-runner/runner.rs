@@ -1,6 +1,6 @@
 use std::{
   env,
-  ffi::{OsStr, OsString},
+  ffi::OsStr,
   fs, io,
   path::{Path, PathBuf},
   process::{Command, ExitCode, ExitStatus, Stdio},
@@ -10,7 +10,7 @@ fn is_uefi_extension(string: &OsStr) -> bool {
   string.eq_ignore_ascii_case("efi")
 }
 
-fn is_stdio(string: OsString) -> bool {
+fn is_stdio(string: &OsStr) -> bool {
   string.eq_ignore_ascii_case("stdio")
 }
 
@@ -28,13 +28,22 @@ impl Arguments {
 
     if !efi_binary.extension().is_some_and(is_uefi_extension) {
       return Err(io::Error::other(format!(
-        "Expected an EFI binary, got: {}",
+        "Expected an EFI binary, got `{}`",
         efi_binary.display(),
       )));
     }
 
     // Check if the serial port should be redirected to the host terminal.
-    let use_serial_stdio = arguments.next().is_some_and(is_stdio);
+    let use_serial_stdio = match arguments.next() {
+      Some(argument) if !is_stdio(&argument) => {
+        return Err(io::Error::other(format!(
+          "Expected optional argument `stdio`, got `{}`",
+          argument.display(),
+        )));
+      }
+      Some(_) => true,
+      None => false,
+    };
 
     if arguments.next().is_some() {
       // NOTE: Pour l'instant on s'attend qu'à ça.

@@ -48,7 +48,7 @@ macro_rules! efi_main {
       }
 
       unsafe {
-        $crate::entry::_impl_efi_main(
+        $crate::entry::_efi_main(
           handle, system_table, $FUNCTION_NAME
         )
       }
@@ -75,7 +75,7 @@ macro_rules! efi_main {
 /// The caller must ensure that `system_table` and its associated service table
 /// pointers are valid, properly aligned, and remain accessible for the duration
 /// of this function.
-pub unsafe fn _impl_efi_main(
+pub unsafe fn _efi_main(
   _handle: EFI_HANDLE,
   system_table: *const EFI_SYSTEM_TABLE,
   main: unsafe fn() -> EFI_STATUS,
